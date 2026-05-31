@@ -8508,6 +8508,43 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "051eb1abcf10076295e815102942cc58f9d5e3b4560e46e53c21e8ff6f3af7b1"
 
 [[package]]
+name = "virus-rustotal-desktop"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "eframe",
+ "egui_extras",
+ "egui_plot",
+ "image",
+ "poll-promise",
+ "reqwest",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tokio",
+ "vt-core",
+]
+
+[[package]]
+name = "virus-rustotal-web"
+version = "0.1.0"
+dependencies = [
+ "console_error_panic_hook",
+ "gloo-file",
+ "gloo-net 0.7.0",
+ "js-sys",
+ "leptos",
+ "leptos_meta",
+ "leptos_router",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "vt-api"
 version = "0.1.0"
 dependencies = [
@@ -8586,43 +8623,6 @@ dependencies = [
  "walkdir",
  "yara-x",
  "zip 8.6.0",
-]
-
-[[package]]
-name = "vt-desktop"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "eframe",
- "egui_extras",
- "egui_plot",
- "image",
- "poll-promise",
- "reqwest",
- "rfd",
- "serde",
- "serde_json",
- "tokio",
- "vt-core",
-]
-
-[[package]]
-name = "vt-web"
-version = "0.1.0"
-dependencies = [
- "console_error_panic_hook",
- "gloo-file",
- "gloo-net 0.7.0",
- "js-sys",
- "leptos",
- "leptos_meta",
- "leptos_router",
- "serde",
- "serde-wasm-bindgen",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]

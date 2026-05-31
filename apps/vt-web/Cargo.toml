@@ -1,7 +1,10 @@
 [package]
-name = "vt-web"
-version = "0.1.0"
-edition = "2024"
+name = "virus-rustotal-web"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+publish.workspace = true
+repository.workspace = true
 
 [dependencies]
 console_error_panic_hook = "0.1.7"

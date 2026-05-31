@@ -15,11 +15,11 @@ default-members = [
 ]
 
 [workspace.package]
-name = "virus-rustotal"
 version = "0.1.0"
 edition = "2024"
 authors = ["Group 13"]
-license = "ESGI"
+license = "MIT"
+publish = false
 repository = "https://bitbucket.org/ramzi2641-pa/virus-rustotal/"
 
 [workspace.dependencies]

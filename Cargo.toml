@@ -23,3 +23,4 @@ license = "ESGI"
 repository = "https://bitbucket.org/ramzi2641-pa/virus-rustotal/"
 
 [workspace.dependencies]
+vt-core = { path = "crates/vt-core" }

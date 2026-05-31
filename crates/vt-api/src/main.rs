@@ -1,3 +1,3 @@
 fn main() {
-    println!("Hello, world!");
+    println!("API linked with {}", vt_core::core_name());
 }

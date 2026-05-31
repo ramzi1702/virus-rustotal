@@ -1,3 +1,8 @@
+mod api;
+mod app;
+mod components;
+mod pages;
+
 fn main() {
-    println!("Hello, world!");
+    console_error_panic_hook::set_once();
 }

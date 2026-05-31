@@ -1,0 +1,15 @@
+[advisories]
+ignore = [
+    # RUSTSEC-2023-0071
+    #
+    # rsa 0.9.10 is pulled transitively by yara-x 1.17.0.
+    # cargo audit reports no fixed upgrade at the moment.
+    #
+    # Decision:
+    # - Keep yara-x because YARA scanning is a core feature of the project.
+    # - Re-evaluate this advisory before implementing production-like YARA scanning.
+    # - Remove this ignore as soon as yara-x or rsa provides a fixed upgrade path.
+    "RUSTSEC-2023-0071",
+]
+
+informational_warnings = ["unmaintained"]

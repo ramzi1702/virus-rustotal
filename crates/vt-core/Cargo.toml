@@ -1,0 +1,42 @@
+[package]
+name = "vt-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+aho-corasick = "1.1.4"
+anyhow = "1.0.102"
+blake3 = "1.8.5"
+chrono = { version = "0.4.44", features = ["serde"] }
+digest = "0.11.3"
+goblin = "0.10.7"
+hex = "0.4.3"
+ignore = "0.4.25"
+image = "0.25.10"
+infer = "0.19.0"
+lopdf = "0.40.0"
+md-5 = "0.11.0"
+memmap2 = "0.9.10"
+mime_guess = "2.0.5"
+object = "0.39.1"
+quick-xml = "0.40.1"
+rayon = "1.12.0"
+regex = "1.12.3"
+roxmltree = "0.21.1"
+sanitize-filename = "0.6.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+serde_with = "3.20.0"
+sha1 = "0.11.0"
+sha2 = "0.11.0"
+tempfile = "3.27.0"
+thiserror = "2.0.18"
+tlsh-rs = "0.1.0"
+tracing = "0.1.44"
+uuid = { version = "1.23.2", features = ["v4", "serde"] }
+walkdir = "2.5.0"
+yara-x = "1.17.0"
+zip = "8.6.0"

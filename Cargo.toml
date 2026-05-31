@@ -1,6 +1,26 @@
-[package]
-name = "virus-rustotal"
+[workspace]
+resolver = "2"
+members = [
+    "crates/vt-core",
+    "crates/vt-api",
+    "crates/vt-cli",
+    "apps/vt-desktop",
+    "apps/vt-web",
+]
+
+default-members = [
+    "crates/vt-api",
+    "crates/vt-cli",
+    "apps/vt-desktop",
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
+authors = ["Group 13"]
+license = "MIT"
+publish = false
+repository = "https://bitbucket.org/ramzi2641-pa/virus-rustotal/"
 
-[dependencies]
+[workspace.dependencies]
+vt-core = { path = "crates/vt-core" }

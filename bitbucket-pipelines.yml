@@ -11,8 +11,27 @@ definitions:
     cargo-target: target
 
   steps:
-    - step: &rust-quality
-        name: Rust quality gates
+    - step: &fast-rust-checks
+        name: Fast Rust checks
+        caches:
+          - cargo-registry
+          - cargo-git
+          - cargo-target
+        script:
+          - apt-get update
+          - apt-get install -y --no-install-recommends pkg-config cmake clang protobuf-compiler libsqlite3-dev libssl-dev ca-certificates
+          - rm -rf /var/lib/apt/lists/*
+
+          - rustup component add rustfmt clippy
+
+          - cargo fmt --all -- --check
+          - cargo check --workspace --all-targets
+          - cargo clippy --workspace --all-targets
+          - cargo test --workspace
+          - cargo nextest run --workspace --no-tests pass || cargo install --locked cargo-nextest && cargo nextest run --workspace --no-tests pass
+
+    - step: &full-rust-quality
+        name: Full Rust quality gates
         size: 2x
         caches:
           - cargo-registry
@@ -23,9 +42,6 @@ definitions:
           - apt-get update
           - apt-get install -y --no-install-recommends pkg-config cmake clang protobuf-compiler libsqlite3-dev libssl-dev ca-certificates
           - rm -rf /var/lib/apt/lists/*
-
-          - rustc --version
-          - cargo --version
 
           - rustup component add rustfmt clippy
 
@@ -46,20 +62,20 @@ definitions:
 
 pipelines:
   default:
-    - step: *rust-quality
+    - step: *fast-rust-checks
 
   pull-requests:
     "**":
-      - step: *rust-quality
+      - step: *full-rust-quality
 
   branches:
     main:
-      - step: *rust-quality
+      - step: *full-rust-quality
     master:
-      - step: *rust-quality
+      - step: *full-rust-quality
     develop:
-      - step: *rust-quality
+      - step: *full-rust-quality
 
   custom:
-    rust-quality:
-      - step: *rust-quality
+    full-quality:
+      - step: *full-rust-quality

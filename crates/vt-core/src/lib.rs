@@ -1,3 +1,11 @@
+pub mod analysis;
+pub mod error;
+pub mod fuzzy;
+pub mod hashing;
+pub mod metadata;
+pub mod models;
+pub mod yara_scan;
+
 pub fn core_name() -> &'static str {
     "vt-core"
 }

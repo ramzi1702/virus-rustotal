@@ -1,0 +1,65 @@
+image: rust:1-bookworm
+
+options:
+  max-time: 30
+
+definitions:
+  caches:
+    cargo-registry: /usr/local/cargo/registry
+    cargo-git: /usr/local/cargo/git
+    cargo-bin: /usr/local/cargo/bin
+    cargo-target: target
+
+  steps:
+    - step: &rust-quality
+        name: Rust quality gates
+        size: 2x
+        caches:
+          - cargo-registry
+          - cargo-git
+          - cargo-bin
+          - cargo-target
+        script:
+          - apt-get update
+          - apt-get install -y --no-install-recommends pkg-config cmake clang protobuf-compiler libsqlite3-dev libssl-dev ca-certificates
+          - rm -rf /var/lib/apt/lists/*
+
+          - rustc --version
+          - cargo --version
+
+          - rustup component add rustfmt clippy
+
+          - command -v cargo-nextest || cargo install --locked cargo-nextest
+          - command -v cargo-audit || cargo install --locked cargo-audit
+          - command -v cargo-deny || cargo install --locked cargo-deny
+
+          - cargo fmt --all -- --check
+          - cargo check --workspace --all-targets
+          - cargo clippy --workspace --all-targets
+          - cargo nextest run --workspace --no-tests pass
+          - bash -o pipefail -c 'cargo audit 2>&1 | tee audit.log'
+          - bash -o pipefail -c 'cargo deny check 2>&1 | tee deny.log'
+
+        artifacts:
+          - audit.log
+          - deny.log
+
+pipelines:
+  default:
+    - step: *rust-quality
+
+  pull-requests:
+    "**":
+      - step: *rust-quality
+
+  branches:
+    main:
+      - step: *rust-quality
+    master:
+      - step: *rust-quality
+    develop:
+      - step: *rust-quality
+
+  custom:
+    rust-quality:
+      - step: *rust-quality

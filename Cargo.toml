@@ -1,6 +1,25 @@
-[package]
+[workspace]
+resolver = "2"
+members = [
+    "crates/vt-core",
+    "crates/vt-api",
+    "crates/vt-cli",
+    "apps/vt-desktop",
+    "apps/vt-web",
+]
+
+default-members = [
+    "crates/vt-api",
+    "crates/vt-cli",
+    "apps/vt-desktop",
+]
+
+[workspace.package]
 name = "virus-rustotal"
 version = "0.1.0"
 edition = "2024"
+authors = ["Group 13"]
+license = "ESGI"
+repository = "https://bitbucket.org/ramzi2641-pa/virus-rustotal/"
 
-[dependencies]
+[workspace.dependencies]

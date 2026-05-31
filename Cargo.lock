@@ -3,5 +3,21 @@
 version = 4
 
 [[package]]
-name = "virus-rustotal"
+name = "vt-api"
+version = "0.1.0"
+
+[[package]]
+name = "vt-cli"
+version = "0.1.0"
+
+[[package]]
+name = "vt-core"
+version = "0.1.0"
+
+[[package]]
+name = "vt-desktop"
+version = "0.1.0"
+
+[[package]]
+name = "vt-web"
 version = "0.1.0"

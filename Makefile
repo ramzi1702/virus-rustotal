@@ -9,7 +9,7 @@ ci-full:
 	./scripts/ci-full.sh
 
 fmt:
-	cargo fmt --all -- --check
+	cargo fmt --all
 
 check:
 	cargo check --workspace --all-targets

@@ -1,6 +1,7 @@
 mod commands;
+use crate::commands::scan::Cli;
 
+use clap::Parser;
 fn main() {
-    println!("CLI linked with {}", vt_core::core_name());
-    println!("{}", commands::scan::placeholder());
+    let _cli = Cli::parse().validate_or_exit();
 }

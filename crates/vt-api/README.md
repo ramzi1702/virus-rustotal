@@ -4,7 +4,7 @@
 
 ---
 
-## 🛠️ Key Features
+## Key Features
 
 1. **REST API endpoints**: Provides JSON endpoints for file uploads, scan scheduling, and fetching reports.
 2. **Database Integration**: Powered by `sqlx` and `sqlite` for efficient database management. Includes SQL database migrations.
@@ -14,7 +14,7 @@
 
 ---
 
-## 📂 Code Layout
+## Code Layout
 
 - **`config.rs`**: System configurations, loading settings from environment variables and `.env` files via `config` and `dotenvy`.
 - **`db.rs`**: Database pool setup, SQLite connection management, and SQLx migration trigger.
@@ -27,7 +27,7 @@
 
 ---
 
-## 🚀 Running the Server
+## Running the Server
 
 To start the API server locally:
 

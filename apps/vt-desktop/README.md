@@ -4,7 +4,7 @@
 
 ---
 
-## 🛠️ Key Features
+## Key Features
 
 1. **Immediate Mode UI**: Designed for responsiveness, running rendering checks at high frame rates.
 2. **Asynchronous Network Logic**: Uses `poll-promise` and `reqwest` to process file uploads and request status reports in background worker threads. This prevents the user interface from freezing or lagging during large uploads.
@@ -13,7 +13,7 @@
 
 ---
 
-## 📂 UI Components
+## UI Components
 
 - **`app.rs`**: Main window shell, keeping state of current visible panels and tracking background upload promises.
 - **`api_client.rs`**: Client wrapper to execute multipart file postings and fetch JSON reports from the Axum API server.
@@ -23,7 +23,7 @@
 
 ---
 
-## 🚀 Running the Desktop App
+## Running the Desktop App
 
 Before launching the desktop application, make sure the backend `vt-api` server is running (usually on port 3000).
 

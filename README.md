@@ -4,7 +4,7 @@ A high-performance, modular, Rust-based malware analysis and file scanning platf
 
 ---
 
-## 🏛️ Workspace Architecture
+## Workspace Architecture
 
 The project is structured as a Cargo workspace, separating the core scanning logic, the backend services, the command-line client, and the graphical interfaces:
 
@@ -43,7 +43,7 @@ graph TD
 
 ---
 
-## 🚀 Core Scanner Capabilities
+## Core Scanner Capabilities
 
 The engine (`vt-core`) integrates multiple scanning and static analysis capabilities:
 
@@ -55,7 +55,7 @@ The engine (`vt-core`) integrates multiple scanning and static analysis capabili
 
 ---
 
-## ⚙️ Prerequisites & Setup
+## Prerequisites & Setup
 
 Ensure you have the following system dependencies installed before building the project:
 
@@ -76,7 +76,7 @@ cargo install --locked cargo-nextest
 ```
 ---
 
-## 🛠️ Development Workflow
+## Development Workflow
 
 Run checks and components from the workspace root:
 
@@ -109,7 +109,7 @@ cargo run -p vt-desktop
 
 ---
 
-## 🤖 Local CI/CD Workflow
+## Local CI/CD Workflow
 
 Bitbucket Pipelines configurations are defined in `bitbucket-pipelines.yml`, but remote execution is currently disabled to conserve build minutes. Instead, identical validation checks can be executed locally before committing or pushing code.
 

@@ -4,7 +4,7 @@
 
 ---
 
-## 🛠️ Key Features
+## Key Features
 
 1. **Leptos CSR Framework**: Fast, fine-grained reactive UI built using Rust's compilation to WebAssembly.
 2. **Gloo Net Integration**: Performs HTTP requests using browser `fetch` APIs via `gloo-net` asynchronously.
@@ -13,7 +13,7 @@
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 - **`main.rs`**: System initialization, setting up console panic logging (`console_error_panic_hook`).
 - **`app.rs`**: Base layout containing the router routing declarations and layout frame.
@@ -28,7 +28,7 @@
 
 ---
 
-## 🚀 Building & Running
+## Building & Running
 
 To build and serve the Leptos application, you need **Trunk**, a WASM web builder tool for Rust.
 

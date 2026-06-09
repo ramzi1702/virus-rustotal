@@ -41,3 +41,22 @@ cargo install --locked cargo-deny
 cargo install --locked cargo-audit
 cargo install --locked cargo-nextest
 ```
+
+## Local CI workflow
+
+This project includes local CI scripts to reproduce the same checks that would normally run in a remote CI pipeline.
+
+Bitbucket Pipelines is not currently used because the available build minutes are limited. Instead, the same validation steps can be executed locally before committing or pushing code.
+
+### Available commands
+
+The project provides a `Makefile` with two main CI commands:
+
+```bash
+make ci-fast 
+make ci-full
+```
+
+ci-fast => After each software development commit
+ci-full => After each pull request
+

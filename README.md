@@ -4,7 +4,7 @@ A high-performance, modular, Rust-based malware analysis and file scanning platf
 
 ---
 
-## 🏛️ Workspace Architecture
+## Workspace Architecture
 
 The project is structured as a Cargo workspace, separating the core scanning logic, the backend services, the command-line client, and the graphical interfaces:
 
@@ -43,7 +43,7 @@ graph TD
 
 ---
 
-## 🚀 Core Scanner Capabilities
+## Core Scanner Capabilities
 
 The engine (`vt-core`) integrates multiple scanning and static analysis capabilities:
 
@@ -55,7 +55,7 @@ The engine (`vt-core`) integrates multiple scanning and static analysis capabili
 
 ---
 
-## ⚙️ Prerequisites & Setup
+## Prerequisites & Setup
 
 Ensure you have the following system dependencies installed before building the project:
 
@@ -74,22 +74,56 @@ cargo install --locked cargo-audit
 # Parallel test runner
 cargo install --locked cargo-nextest
 ```
+---
 
-## Local CI workflow
+## Development Workflow
 
-This project includes local CI scripts to reproduce the same checks that would normally run in a remote CI pipeline.
+Run checks and components from the workspace root:
 
-Bitbucket Pipelines is not currently used because the available build minutes are limited. Instead, the same validation steps can be executed locally before committing or pushing code.
+### Code Quality & Validation
+```bash
+# Format check
+cargo fmt --all -- --check
 
-### Available commands
+# Workspace-wide compilation check
+cargo check --workspace --all-targets
 
-The project provides a `Makefile` with two main CI commands:
+# Linter verification
+cargo clippy --workspace --all-targets
+
+# Run unit and integration tests
+cargo test --workspace
+```
+
+### Running Components
+```bash
+# 1. Start the Backend API (default port: 3000)
+cargo run -p vt-api
+
+# 2. Run CLI scanner
+cargo run -p vt-cli -- --help
+
+# 3. Launch the Egui Desktop application
+cargo run -p vt-desktop
+```
+
+---
+
+## Local CI/CD Workflow
+
+Bitbucket Pipelines configurations are defined in `bitbucket-pipelines.yml`, but remote execution is currently disabled to conserve build minutes. Instead, identical validation checks can be executed locally before committing or pushing code.
+
+### Available Makefile Commands
+
+The project provides a `Makefile` with two main validation gates:
 
 ```bash
+# Fast check (runs cargo fmt, cargo check, clippy, and unit tests)
 make ci-fast 
+
+# Full quality gates (runs fast checks, cargo nextest, cargo audit, and cargo deny checks)
 make ci-full
 ```
 
-ci-fast => After each software development commit
-ci-full => After each pull request
-
+- `ci-fast`: Recommended after local commits to verify basic sanity.
+- `ci-full`: Recommended before submitting a pull request to verify comprehensive quality gates.

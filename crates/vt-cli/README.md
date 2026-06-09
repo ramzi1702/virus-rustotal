@@ -4,7 +4,7 @@
 
 ---
 
-## 🛠️ Key Features
+## Key Features
 
 1. **Clap Subcommands**: Leverages `clap` with derive macros to parse commands, environment variables, and arguments.
 2. **Directory & Recursive Scanning**: Iterates through directory trees to find and analyze matching target files.
@@ -13,7 +13,7 @@
 
 ---
 
-## 🚀 Commands & Usage Examples
+## Commands & Usage Examples
 
 Run the CLI using cargo from the workspace root:
 

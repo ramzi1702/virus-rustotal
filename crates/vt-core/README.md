@@ -6,7 +6,7 @@ It is designed to be a standalone, thread-safe, and highly parallelized library 
 
 ---
 
-## 📂 Module Structure
+## Module Structure
 
 The library is split into separate modules focusing on specific analysis jobs:
 
@@ -28,7 +28,7 @@ The library is split into separate modules focusing on specific analysis jobs:
 
 ---
 
-## 🛠️ Key Dependencies
+## Key Dependencies
 
 `vt-core` uses a robust set of dependencies for performance and reliability:
 - **`yara-x`**: Modern, fast rewrite of YARA in Rust for signature matches.
@@ -38,7 +38,7 @@ The library is split into separate modules focusing on specific analysis jobs:
 
 ---
 
-## 💻 Sample Programmatic Usage
+## Sample Programmatic Usage
 
 Here is a conceptual example of how to use the core scanning API:
 

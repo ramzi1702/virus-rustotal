@@ -75,44 +75,21 @@ cargo install --locked cargo-audit
 cargo install --locked cargo-nextest
 ```
 
----
+## Local CI workflow
 
-## 🛠️ Development Workflow
+This project includes local CI scripts to reproduce the same checks that would normally run in a remote CI pipeline.
 
-Run checks and components from the workspace root:
+Bitbucket Pipelines is not currently used because the available build minutes are limited. Instead, the same validation steps can be executed locally before committing or pushing code.
 
-### Code Quality & Validation
+### Available commands
+
+The project provides a `Makefile` with two main CI commands:
+
 ```bash
-# Format check
-cargo fmt --all -- --check
-
-# Workspace-wide compilation check
-cargo check --workspace --all-targets
-
-# Linter verification
-cargo clippy --workspace --all-targets
-
-# Run unit and integration tests
-cargo test --workspace
+make ci-fast 
+make ci-full
 ```
 
-### Running Components
-```bash
-# 1. Start the Backend API (default port: 3000)
-cargo run -p vt-api
+ci-fast => After each software development commit
+ci-full => After each pull request
 
-# 2. Run CLI scanner
-cargo run -p vt-cli -- --help
-
-# 3. Launch the Egui Desktop application
-cargo run -p vt-desktop
-```
-
----
-
-## 🤖 CI/CD Pipeline
-
-The project uses a two-stage Bitbucket Pipeline configured in `bitbucket-pipelines.yml`:
-
-- **Fast Checks** (On all default pushes): Formats code (`rustfmt`), runs compiler checks (`cargo check`), clippy checks, and executes unit tests.
-- **Full Quality Gates** (On pull requests and branches): Performs the fast checks, runs `cargo nextest` for testing, and runs audit reports via `cargo audit` and `cargo deny` (archiving reports as build artifacts).

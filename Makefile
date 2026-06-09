@@ -1,0 +1,27 @@
+.PHONY: ci ci-fast ci-full fmt check clippy test audit deny
+
+ci: ci-fast
+
+ci-fast:
+	./scripts/ci-fast.sh
+
+ci-full:
+	./scripts/ci-full.sh
+
+fmt:
+	cargo fmt --all -- --check
+
+check:
+	cargo check --workspace --all-targets
+
+clippy:
+	cargo clippy --workspace --all-targets
+
+test:
+	cargo nextest run --workspace
+
+audit:
+	cargo audit
+
+deny:
+	cargo deny check

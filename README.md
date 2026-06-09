@@ -74,7 +74,6 @@ cargo install --locked cargo-audit
 # Parallel test runner
 cargo install --locked cargo-nextest
 ```
-
 ---
 
 ## 🛠️ Development Workflow
@@ -110,9 +109,21 @@ cargo run -p vt-desktop
 
 ---
 
-## 🤖 CI/CD Pipeline
+## 🤖 Local CI/CD Workflow
 
-The project uses a two-stage Bitbucket Pipeline configured in `bitbucket-pipelines.yml`:
+Bitbucket Pipelines configurations are defined in `bitbucket-pipelines.yml`, but remote execution is currently disabled to conserve build minutes. Instead, identical validation checks can be executed locally before committing or pushing code.
 
-- **Fast Checks** (On all default pushes): Formats code (`rustfmt`), runs compiler checks (`cargo check`), clippy checks, and executes unit tests.
-- **Full Quality Gates** (On pull requests and branches): Performs the fast checks, runs `cargo nextest` for testing, and runs audit reports via `cargo audit` and `cargo deny` (archiving reports as build artifacts).
+### Available Makefile Commands
+
+The project provides a `Makefile` with two main validation gates:
+
+```bash
+# Fast check (runs cargo fmt, cargo check, clippy, and unit tests)
+make ci-fast 
+
+# Full quality gates (runs fast checks, cargo nextest, cargo audit, and cargo deny checks)
+make ci-full
+```
+
+- `ci-fast`: Recommended after local commits to verify basic sanity.
+- `ci-full`: Recommended before submitting a pull request to verify comprehensive quality gates.

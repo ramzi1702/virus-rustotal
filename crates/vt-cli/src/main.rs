@@ -1,3 +1,8 @@
+//! Command-Line scanner interface.
+//!
+//! Provides the entry point for executing scans directly on local folders and files
+//! from the console.
+
 mod commands;
 use crate::commands::cli::Cli;
 

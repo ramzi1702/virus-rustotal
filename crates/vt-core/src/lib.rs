@@ -1,3 +1,9 @@
+//! `vt-core` is the core library of the VirusTotal-like Rust scanner.
+//!
+//! It provides interfaces and implementations for analyzing files, computing cryptographic
+//! hashes, performing locality-sensitive fuzzy hashing (TLSH), executing signature-based
+//! rules using YARA-X, and extracting file-format-specific metadata (PE, ELF, PDF, ZIP, Images).
+
 pub mod analysis;
 pub mod error;
 pub mod fuzzy;
@@ -6,6 +12,14 @@ pub mod metadata;
 pub mod models;
 pub mod yara_scan;
 
+/// Returns the static name of the core scanning engine.
+///
+/// # Examples
+///
+/// ```
+/// let name = vt_core::core_name();
+/// assert_eq!(name, "vt-core");
+/// ```
 pub fn core_name() -> &'static str {
     "vt-core"
 }

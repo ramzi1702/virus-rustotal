@@ -192,9 +192,14 @@ mod tests {
             hashes: FileHashes {
                 md5: "098f6bcd4621d373cade4e832627b4f6".to_string(),
                 sha1: "a9993e364706816aba3e25717850c26c9cd0d89d".to_string(),
-                sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855".to_string(),
-                blake3: "04e0cc3d5c2c54433d3c8c7f212260207a16f2f2541f5ca3e9e30a5c404cf91d".to_string(),
-                tlsh: Some("T12345678901234567890123456789012345678901234567890123456789012345678901".to_string()),
+                sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                    .to_string(),
+                blake3: "04e0cc3d5c2c54433d3c8c7f212260207a16f2f2541f5ca3e9e30a5c404cf91d"
+                    .to_string(),
+                tlsh: Some(
+                    "T12345678901234567890123456789012345678901234567890123456789012345678901"
+                        .to_string(),
+                ),
             },
             metadata: FileMetadata {
                 mime_type: "application/x-dosexec".to_string(),
@@ -228,17 +233,27 @@ mod tests {
 
         // Serialize to JSON String
         let json_str = serde_json::to_string(&report).expect("Failed to serialize ScanReport");
-        
+
         // Deserialize back to ScanReport
-        let deserialized_report: ScanReport = serde_json::from_str(&json_str).expect("Failed to deserialize ScanReport");
+        let deserialized_report: ScanReport =
+            serde_json::from_str(&json_str).expect("Failed to deserialize ScanReport");
 
         // Verify equality
         assert_eq!(report.id, deserialized_report.id);
         assert_eq!(report.file_name, deserialized_report.file_name);
         assert_eq!(report.status, deserialized_report.status);
         assert_eq!(report.hashes, deserialized_report.hashes);
-        assert_eq!(report.metadata.mime_type, deserialized_report.metadata.mime_type);
-        assert_eq!(report.yara_matches.len(), deserialized_report.yara_matches.len());
-        assert_eq!(report.yara_matches[0].rule_name, deserialized_report.yara_matches[0].rule_name);
+        assert_eq!(
+            report.metadata.mime_type,
+            deserialized_report.metadata.mime_type
+        );
+        assert_eq!(
+            report.yara_matches.len(),
+            deserialized_report.yara_matches.len()
+        );
+        assert_eq!(
+            report.yara_matches[0].rule_name,
+            deserialized_report.yara_matches[0].rule_name
+        );
     }
 }

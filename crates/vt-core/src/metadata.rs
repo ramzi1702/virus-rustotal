@@ -4,9 +4,9 @@
 //! import/export symbols (for PE/ELF/Mach-O binaries), structural metadata (for PDFs),
 //! listing and compression information (for ZIP archives), and dimensional metadata (for images).
 
+use chrono::DateTime;
 use std::fs::File;
 use std::path::Path;
-use chrono::DateTime;
 
 use crate::error::Error;
 use crate::models::{
@@ -62,7 +62,7 @@ fn get_elf_machine_string(machine: u16) -> String {
 /// Main entry point to extract static analysis metadata from a file.
 pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Error> {
     let path_ref = path.as_ref();
-    
+
     // 1. Detect MIME Type
     let mime_type = match infer::get_from_path(path_ref) {
         Ok(Some(info)) => info.mime_type().to_string(),
@@ -81,12 +81,14 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                 let compile_time = pe.header.coff_header.time_date_stamp;
                 let compile_date = DateTime::from_timestamp(compile_time as i64, 0);
 
-                let imports = pe.imports
+                let imports = pe
+                    .imports
                     .iter()
                     .map(|imp| imp.name.to_string())
                     .collect::<Vec<String>>();
 
-                let exports = pe.exports
+                let exports = pe
+                    .exports
                     .iter()
                     .map(|exp| exp.name.unwrap_or_default().to_string())
                     .filter(|s| !s.is_empty())
@@ -130,7 +132,8 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                 });
             }
             goblin::Object::Elf(elf) => {
-                let imports = elf.libraries
+                let imports = elf
+                    .libraries
                     .iter()
                     .map(|lib| lib.to_string())
                     .collect::<Vec<String>>();
@@ -185,57 +188,57 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                     format: FormatMetadata::Executable(meta),
                 });
             }
-            goblin::Object::Mach(macho) => {
-                match macho {
-                    goblin::mach::Mach::Binary(bin) => {
-                        let machine_str = format!("Mach-O CPU Type: {}", bin.header.cputype);
-                        
-                        let imports = bin.imports()
-                            .map(|imps| imps.iter().map(|imp| imp.name.to_string()).collect())
-                            .unwrap_or_default();
-                        
-                        let exports = bin.exports()
-                            .map(|exps| exps.iter().map(|exp| exp.name.to_string()).collect())
-                            .unwrap_or_default();
+            goblin::Object::Mach(macho) => match macho {
+                goblin::mach::Mach::Binary(bin) => {
+                    let machine_str = format!("Mach-O CPU Type: {}", bin.header.cputype);
 
-                        let mut sections = Vec::new();
-                        for seg in &bin.segments {
-                            let name = seg.name().unwrap_or_default().to_string();
-                            let virtual_size = seg.vmsize;
-                            let raw_size = seg.filesize;
-                            let start = seg.fileoff as usize;
-                            let end = start + seg.filesize as usize;
-                            let entropy = if end <= bytes.len() {
-                                calculate_entropy(&bytes[start..end])
-                            } else {
-                                0.0
-                            };
+                    let imports = bin
+                        .imports()
+                        .map(|imps| imps.iter().map(|imp| imp.name.to_string()).collect())
+                        .unwrap_or_default();
 
-                            sections.push(BinarySection {
-                                name,
-                                virtual_size,
-                                raw_size,
-                                entropy,
-                            });
-                        }
+                    let exports = bin
+                        .exports()
+                        .map(|exps| exps.iter().map(|exp| exp.name.to_string()).collect())
+                        .unwrap_or_default();
 
-                        let meta = BinaryMetadata {
-                            format: "Mach-O".to_string(),
-                            entry_point: Some(bin.entry),
-                            machine: Some(machine_str),
-                            compile_time: None,
-                            imports,
-                            exports,
-                            sections,
+                    let mut sections = Vec::new();
+                    for seg in &bin.segments {
+                        let name = seg.name().unwrap_or_default().to_string();
+                        let virtual_size = seg.vmsize;
+                        let raw_size = seg.filesize;
+                        let start = seg.fileoff as usize;
+                        let end = start + seg.filesize as usize;
+                        let entropy = if end <= bytes.len() {
+                            calculate_entropy(&bytes[start..end])
+                        } else {
+                            0.0
                         };
-                        return Ok(FileMetadata {
-                            mime_type,
-                            format: FormatMetadata::Executable(meta),
+
+                        sections.push(BinarySection {
+                            name,
+                            virtual_size,
+                            raw_size,
+                            entropy,
                         });
                     }
-                    _ => {}
+
+                    let meta = BinaryMetadata {
+                        format: "Mach-O".to_string(),
+                        entry_point: Some(bin.entry),
+                        machine: Some(machine_str),
+                        compile_time: None,
+                        imports,
+                        exports,
+                        sections,
+                    };
+                    return Ok(FileMetadata {
+                        mime_type,
+                        format: FormatMetadata::Executable(meta),
+                    });
                 }
-            }
+                _ => {}
+            },
             _ => {}
         }
     }
@@ -245,7 +248,7 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
         if let Ok(doc) = lopdf::Document::load(path_ref) {
             let page_count = Some(doc.get_pages().len());
             let is_encrypted = doc.is_encrypted();
-            
+
             let mut title = None;
             let mut author = None;
 
@@ -253,14 +256,18 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                 if let Ok(info_id) = info_obj.as_reference() {
                     if let Ok(info_dict) = doc.get_object(info_id).and_then(|o| o.as_dict()) {
                         if let Ok(t_obj) = info_dict.get(b"Title") {
-                            title = t_obj.as_reference().ok()
+                            title = t_obj
+                                .as_reference()
+                                .ok()
                                 .and_then(|id| doc.get_object(id).ok())
                                 .or(Some(t_obj))
                                 .and_then(|o| o.as_str().ok())
                                 .map(|s| String::from_utf8_lossy(s).to_string());
                         }
                         if let Ok(a_obj) = info_dict.get(b"Author") {
-                            author = a_obj.as_reference().ok()
+                            author = a_obj
+                                .as_reference()
+                                .ok()
                                 .and_then(|id| doc.get_object(id).ok())
                                 .or(Some(a_obj))
                                 .and_then(|o| o.as_str().ok())

@@ -1,3 +1,8 @@
+//! Backend API Server for VirusTotal clone.
+//!
+//! Provides the entry point for running the Axum REST API web server, connecting
+//! to the database pool, setting up route handlers, and initializing tracing.
+
 mod config;
 mod db;
 mod error;

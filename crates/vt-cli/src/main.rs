@@ -8,6 +8,8 @@ use std::fs;
 
 use crate::commands::cli::Cli;
 use crate::commands::cli::Commands;
+use crate::commands::cli::OutputFormat;
+use crate::commands::output_format::print_human_report;
 use crate::commands::progress::run_analysis;
 
 use clap::Parser;
@@ -40,8 +42,13 @@ fn main() {
     let reports = run_analysis(&files, &scanner, &multi);
 
     for report in &reports {
-        println!("--------------------");
-        println!("{}", serde_json::to_string_pretty(report).unwrap());
-        println!("--------------------");
+        match args.output {
+            OutputFormat::Json => {
+                println!("{}", serde_json::to_string_pretty(report).unwrap());
+            }
+            OutputFormat::Human => {
+                print_human_report(report);
+            }
+        }
     }
 }

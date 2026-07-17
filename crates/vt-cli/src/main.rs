@@ -41,14 +41,15 @@ fn main() {
     let multi = MultiProgress::new();
     let reports = run_analysis(&files, &scanner, &multi);
 
-    for report in &reports {
-        match args.output {
-            OutputFormat::Json => {
-                println!("{}", serde_json::to_string_pretty(report).unwrap());
-            }
-            OutputFormat::Human => {
-                print_human_report(report);
-            }
+    match args.output {
+    OutputFormat::Json => {
+        println!("{}", serde_json::to_string_pretty(&reports).unwrap());
+    }
+
+    OutputFormat::Human => {
+        for report in &reports {
+            print_human_report(report);
         }
     }
+}
 }

@@ -3,12 +3,12 @@
 //! Provides the matcher engine to check binary streams and local files against YARA-X rules,
 //! returning matching rules, metadata tags, and offset hits.
 
-use std::fs;
-use std::path::Path;
-use yara_x::{Compiler, Rules, Scanner};
-use yara_x::MetaValue;
 use crate::error::Error;
 use crate::models::YaraMatch;
+use std::fs;
+use std::path::Path;
+use yara_x::MetaValue;
+use yara_x::{Compiler, Rules, Scanner};
 
 /// Wrapper over YARA-X scanner to manage compiled signature rules.
 pub struct YaraScanner {
@@ -19,9 +19,10 @@ impl YaraScanner {
     /// Compiles YARA rules from a raw string source.
     pub fn from_source<S: AsRef<str>>(source: S) -> Result<Self, Error> {
         let mut compiler = Compiler::new();
-        compiler.add_source(source.as_ref())
+        compiler
+            .add_source(source.as_ref())
             .map_err(|e| Error::Yara(format!("YARA compile error: {:?}", e)))?;
-        
+
         let rules = compiler.build();
         Ok(Self { rules })
     }
@@ -30,11 +31,11 @@ impl YaraScanner {
     pub fn from_directory<P: AsRef<Path>>(dir_path: P) -> Result<Self, Error> {
         let mut compiler = Compiler::new();
         let path = dir_path.as_ref();
-        
+
         if !path.exists() {
             return Err(Error::Io(std::io::Error::new(
                 std::io::ErrorKind::NotFound,
-                format!("YARA directory not found: {:?}", path)
+                format!("YARA directory not found: {:?}", path),
             )));
         }
 
@@ -55,8 +56,9 @@ impl YaraScanner {
                 } else if let Some(ext) = sub_path.extension() {
                     if ext == "yar" || ext == "yara" {
                         let content = fs::read_to_string(&sub_path)?;
-                        compiler.add_source(content.as_str())
-                            .map_err(|e| Error::Yara(format!("Compile error in {:?}: {:?}", sub_path, e)))?;
+                        compiler.add_source(content.as_str()).map_err(|e| {
+                            Error::Yara(format!("Compile error in {:?}: {:?}", sub_path, e))
+                        })?;
                     }
                 }
             }
@@ -67,7 +69,8 @@ impl YaraScanner {
     /// Scans an in-memory buffer and returns a list of matching rules.
     pub fn scan_buffer(&self, buffer: &[u8]) -> Result<Vec<YaraMatch>, Error> {
         let mut scanner = Scanner::new(&self.rules);
-        let scan_results = scanner.scan(buffer)
+        let scan_results = scanner
+            .scan(buffer)
             .map_err(|e| Error::Yara(format!("YARA scan failure: {:?}", e)))?;
 
         let mut matches = Vec::new();
@@ -78,8 +81,9 @@ impl YaraScanner {
             } else {
                 Some(rule.namespace().to_string())
             };
-            
-            let tags = rule.tags()
+
+            let tags = rule
+                .tags()
                 .map(|t| t.identifier().to_string())
                 .collect::<Vec<String>>();
 
@@ -142,23 +146,27 @@ mod tests {
         "#;
 
         let scanner = YaraScanner::from_source(rule_source).unwrap();
-        
+
         // Non-matching buffer
         let clean_buffer = b"This is clean data with no signatures.";
         let clean_matches = scanner.scan_buffer(clean_buffer).unwrap();
         assert!(clean_matches.is_empty());
 
         // Matching buffer
-        let malicious_buffer = b"Standard check: EICAR-STANDARD-ANTIVIRUS-TEST-FILE signature matches.";
+        let malicious_buffer =
+            b"Standard check: EICAR-STANDARD-ANTIVIRUS-TEST-FILE signature matches.";
         let matches = scanner.scan_buffer(malicious_buffer).unwrap();
-        
+
         assert_eq!(matches.len(), 1);
         let m = &matches[0];
         assert_eq!(m.rule_name, "TestEicarRule");
-        
+
         // Verify metadata retrieval
         let metadata = &m.metadata;
-        assert_eq!(metadata["description"], "Matches standard EICAR test string");
+        assert_eq!(
+            metadata["description"],
+            "Matches standard EICAR test string"
+        );
         assert_eq!(metadata["severity"], "critical");
         assert_eq!(metadata["is_test"], true);
     }

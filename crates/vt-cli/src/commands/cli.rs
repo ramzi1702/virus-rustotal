@@ -16,13 +16,16 @@ pub enum Commands {
 }
 
 #[derive(Args)]
-#[group(multiple = false)]
 pub struct AnalyseArgs {
     /// Give one or multiple files to analyse
-    #[arg(short, long, num_args = 1, action = clap::ArgAction::Append,)]
+    #[arg(short, long, num_args = 1, action = clap::ArgAction::Append, group = "input")]
     pub file: Option<Vec<PathBuf>>,
 
     /// Give one directory that contains files to analyse
-    #[arg(short, long, num_args = 1, conflicts_with = "file")]
+    #[arg(short, long, num_args = 1, group = "input")]
     pub dir: Option<PathBuf>,
+
+    /// Give the yara rule file
+    #[arg(short, long, num_args = 1)]
+    pub yara_file: Option<PathBuf>,
 }

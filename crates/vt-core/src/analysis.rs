@@ -12,8 +12,8 @@ use crate::hashing::calculate_file_hashes;
 // use vt_core::hashing::calculate_file_hashes;
 use crate::metadata::extract_file_metadata;
 use crate::models::{FileMetadata, FormatMetadata, ScanReport, ScanStatus};
-
-pub fn analyse_file(path: &PathBuf) -> ScanReport {
+use crate::yara_scan::YaraScanner;
+pub fn analyse_file(path: &PathBuf, yara_scanner: &YaraScanner) -> ScanReport {
     let file_name = path
         .file_name()
         .unwrap_or_default()
@@ -22,23 +22,23 @@ pub fn analyse_file(path: &PathBuf) -> ScanReport {
 
     let file_size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
 
-    // The only real step for now
     let hashes = calculate_file_hashes(path).unwrap_or_else(|e| {
         eprintln!("Error hashing '{}': {}", path.display(), e);
         std::process::exit(1);
     });
 
-    // Extract static analysis metadata (mime type, format-specific info, etc.)
-    let metadata = match extract_file_metadata(path) {
-        Ok(meta) => meta,
-        Err(e) => {
-            eprintln!("Error extracting metadata for '{}': {}", path.display(), e);
-            FileMetadata {
-                mime_type: "unknown".to_string(),
-                format: FormatMetadata::Generic,
-            }
+    let metadata = extract_file_metadata(path).unwrap_or_else(|e| {
+        eprintln!("Error extracting metadata for '{}': {}", path.display(), e);
+        FileMetadata {
+            mime_type: "unknown".to_string(),
+            format: FormatMetadata::Generic,
         }
-    };
+    });
+
+    let yara_matches = yara_scanner.scan_file(path).unwrap_or_else(|e| {
+        eprintln!("Error running YARA scan on '{}': {}", path.display(), e);
+        vec![]
+    });
 
     ScanReport {
         id: Uuid::new_v4(),
@@ -47,7 +47,7 @@ pub fn analyse_file(path: &PathBuf) -> ScanReport {
         status: ScanStatus::Completed,
         hashes,
         metadata,
-        yara_matches: vec![], // stub
+        yara_matches,
         scanned_at: Utc::now(),
         error_message: None,
     }

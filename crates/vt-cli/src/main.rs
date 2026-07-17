@@ -42,14 +42,14 @@ fn main() {
     let reports = run_analysis(&files, &scanner, &multi);
 
     match args.output {
-    OutputFormat::Json => {
-        println!("{}", serde_json::to_string_pretty(&reports).unwrap());
-    }
+        OutputFormat::Json => {
+            println!("{}", serde_json::to_string_pretty(&reports).unwrap());
+        }
 
-    OutputFormat::Human => {
-        for report in &reports {
-            print_human_report(report);
+        OutputFormat::Human => {
+            for report in &reports {
+                print_human_report(report);
+            }
         }
     }
-}
 }

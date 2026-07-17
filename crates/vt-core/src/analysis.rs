@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::hashing::calculate_file_hashes;
 // use vt_core::hashing::calculate_file_hashes;
 use crate::metadata::extract_file_metadata;
-use crate::models::{FileMetadata, FormatMetadata, ScanReport, ScanStatus};
+use crate::models::{FileHashes, FileMetadata, FormatMetadata, ScanReport, ScanStatus};
 use crate::yara_scan::YaraScanner;
 pub fn analyse_file(path: &PathBuf, yara_scanner: &YaraScanner) -> ScanReport {
     let file_name = path
@@ -26,6 +26,31 @@ pub fn analyse_file(path: &PathBuf, yara_scanner: &YaraScanner) -> ScanReport {
         eprintln!("Error hashing '{}': {}", path.display(), e);
         std::process::exit(1);
     });
+    let hashes = match calculate_file_hashes(path) {
+        Ok(h) => h,
+        Err(e) => {
+            return ScanReport {
+                id: Uuid::new_v4(),
+                file_name,
+                file_size,
+                status: ScanStatus::Failed,
+                hashes: FileHashes {
+                    md5: "".to_string(),
+                    sha1: "".to_string(),
+                    sha256: "".to_string(),
+                    blake3: "".to_string(),
+                    tlsh: None,
+                }, // or an Option<FileHashes> if you'd rather not fake it
+                metadata: FileMetadata {
+                    mime_type: "unknown".into(),
+                    format: FormatMetadata::Generic,
+                },
+                yara_matches: vec![],
+                scanned_at: Utc::now(),
+                error_message: Some(format!("hashing failed: {e}")),
+            };
+        }
+    };
 
     let metadata = extract_file_metadata(path).unwrap_or_else(|e| {
         eprintln!("Error extracting metadata for '{}': {}", path.display(), e);

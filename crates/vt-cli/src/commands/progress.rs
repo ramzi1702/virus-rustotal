@@ -4,8 +4,13 @@ use vt_core::models::ScanReport;
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use std::path::PathBuf;
 use std::time::Duration;
+use vt_core::yara_scan::YaraScanner;
 
-pub fn run_analysis(files: &[PathBuf], multi: &MultiProgress) -> Vec<ScanReport> {
+pub fn run_analysis(
+    files: &[PathBuf],
+    yara_scanner: &YaraScanner,
+    multi: &MultiProgress,
+) -> Vec<ScanReport> {
     let overall = multi.add(ProgressBar::new(files.len() as u64));
     overall.set_style(
         ProgressStyle::with_template(
@@ -29,7 +34,7 @@ pub fn run_analysis(files: &[PathBuf], multi: &MultiProgress) -> Vec<ScanReport>
             spinner.set_message(format!("Analysing {}", file_name));
             spinner.enable_steady_tick(Duration::from_millis(80));
 
-            let report = analyse_file(path);
+            let report = analyse_file(path, yara_scanner);
 
             spinner.set_message(format!("✓ Done {}", file_name));
             overall.set_message(format!("last: {}", file_name));

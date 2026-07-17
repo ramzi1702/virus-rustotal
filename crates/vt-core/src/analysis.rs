@@ -10,7 +10,8 @@ use uuid::Uuid;
 
 use crate::hashing::calculate_file_hashes;
 // use vt_core::hashing::calculate_file_hashes;
-use crate::models::{FileHashes, FileMetadata, FormatMetadata, ScanReport, ScanStatus};
+use crate::metadata::extract_file_metadata;
+use crate::models::{FileMetadata, FormatMetadata, ScanReport, ScanStatus};
 
 pub fn analyse_file(path: &PathBuf) -> ScanReport {
     let file_name = path
@@ -27,10 +28,16 @@ pub fn analyse_file(path: &PathBuf) -> ScanReport {
         std::process::exit(1);
     });
 
-    // Stubs — to be replaced as your colleague implements the other modules
-    let metadata = FileMetadata {
-        mime_type: "unknown".to_string(),
-        format: FormatMetadata::Generic,
+    // Extract static analysis metadata (mime type, format-specific info, etc.)
+    let metadata = match extract_file_metadata(path) {
+        Ok(meta) => meta,
+        Err(e) => {
+            eprintln!("Error extracting metadata for '{}': {}", path.display(), e);
+            FileMetadata {
+                mime_type: "unknown".to_string(),
+                format: FormatMetadata::Generic,
+            }
+        }
     };
 
     ScanReport {
@@ -39,7 +46,7 @@ pub fn analyse_file(path: &PathBuf) -> ScanReport {
         file_size,
         status: ScanStatus::Completed,
         hashes,
-        metadata,             // stub
+        metadata,
         yara_matches: vec![], // stub
         scanned_at: Utc::now(),
         error_message: None,

@@ -126,6 +126,25 @@ impl YaraScanner {
     }
 }
 
+pub fn load_yara_rules(rules_dir: &str) -> String {
+    let mut combined = String::new();
+    let entries = std::fs::read_dir(rules_dir)
+        .unwrap_or_else(|e| panic!("failed to read YARA rules dir '{rules_dir}': {e}"));
+
+    for entry in entries {
+        let entry = entry.expect("failed to read directory entry");
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) == Some("yar") {
+            let contents = std::fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("failed to read '{}': {e}", path.display()));
+            combined.push_str(&contents);
+            combined.push('\n');
+        }
+    }
+
+    combined
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

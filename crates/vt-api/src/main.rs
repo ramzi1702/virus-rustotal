@@ -9,11 +9,14 @@ mod error;
 mod routes;
 mod state;
 
-use axum::{Router, routing::get};
-use routes::health::health_check;
+use axum::extract::DefaultBodyLimit;
 use std::net::SocketAddr;
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+use crate::{config::Config, state::AppState};
+use vt_core::yara_scan::YaraScanner;
+use vt_core::yara_scan::load_yara_rules;
 
 #[tokio::main]
 async fn main() {
@@ -24,9 +27,18 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let app = Router::new()
-        .route("/health", get(health_check))
-        .layer(TraceLayer::new_for_http());
+    let config = Config::from_env();
+    let rule_source = load_yara_rules(&config.yara_rules_path);
+    let yara_scanner =
+        YaraScanner::from_source(&rule_source).expect("failed to compile YARA rules");
+
+    let max_upload_bytes = config.max_upload_bytes;
+    let state = AppState::new(config, yara_scanner);
+
+    let app = routes::router()
+        .layer(DefaultBodyLimit::max(max_upload_bytes))
+        .layer(TraceLayer::new_for_http())
+        .with_state(state);
 
     let addr = SocketAddr::from(([127, 0, 0, 1], 3000));
 

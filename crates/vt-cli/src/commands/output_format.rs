@@ -11,11 +11,11 @@ pub fn print_human_report(report: &ScanReport) {
     println!("  SHA1:   {}", report.hashes.sha1);
     println!("  SHA256: {}", report.hashes.sha256);
     println!("  BLAKE3: {}", report.hashes.blake3);
-
     if report.yara_matches.is_empty() {
         println!();
         println!("YARA:    no matches");
-    } else {
+    } 
+    else {
         println!();
         println!("YARA matches ({}):", report.yara_matches.len());
         for m in &report.yara_matches {
@@ -33,11 +33,9 @@ pub fn print_human_report(report: &ScanReport) {
             }
         }
     }
-
     if let Some(err) = &report.error_message {
         println!();
         println!("Error:   {}", err);
     }
-
     println!("{}", "-".repeat(40));
 }

@@ -8,8 +8,7 @@ pub fn run_analysis(files: &[PathBuf], yara_scanner: &YaraScanner) -> Vec<ScanRe
     let reports = files
         .iter()
         .map(|path| {
-            let report = analyse_file(path, yara_scanner);
-            report
+            analyse_file(path, yara_scanner)
         })
         .collect();
     println!("All files analysed");

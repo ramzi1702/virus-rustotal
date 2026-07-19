@@ -1,7 +1,7 @@
-use crate::commands::cli::{Cli, Commands};
-
 use clap::CommandFactory;
 use std::path::PathBuf;
+
+use crate::commands::cli::{Cli, Commands};
 
 impl Cli {
     pub fn validate_or_exit(self) -> Self {
@@ -21,6 +21,7 @@ impl Cli {
             }
             None => {
                 let _ = Cli::command().print_help();
+                std::process::exit(1);
             }
         }
         self
@@ -65,7 +66,6 @@ impl Cli {
                         .filter(|path| path.is_file())
                         .collect()
                 } 
-
                 else {
                     vec![]
                 }

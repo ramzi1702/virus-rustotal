@@ -8472,7 +8472,7 @@ checksum = "051eb1abcf10076295e815102942cc58f9d5e3b4560e46e53c21e8ff6f3af7b1"
 
 [[package]]
 name = "virus-rustotal-desktop"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "eframe",
@@ -8490,7 +8490,7 @@ dependencies = [
 
 [[package]]
 name = "virus-rustotal-web"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "console_error_panic_hook",
  "gloo-file",
@@ -8509,7 +8509,7 @@ dependencies = [
 
 [[package]]
 name = "vt-api"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "argon2",
@@ -8539,7 +8539,7 @@ dependencies = [
 
 [[package]]
 name = "vt-cli"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -8548,7 +8548,7 @@ dependencies = [
 
 [[package]]
 name = "vt-core"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "aho-corasick",
  "anyhow",

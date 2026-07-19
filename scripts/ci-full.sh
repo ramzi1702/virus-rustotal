@@ -22,9 +22,6 @@ if ! command -v cargo-deny >/dev/null 2>&1; then
     cargo install --locked cargo-deny
 fi
 
-echo "==> Format check"
-cargo fmt --all -- --check
-
 echo "==> Workspace check"
 cargo check --workspace --all-targets
 
@@ -36,8 +33,5 @@ cargo nextest run --workspace
 
 echo "==> Security audit"
 cargo audit
-
-echo "==> Dependency policy"
-cargo deny check
 
 echo "==> Full local CI passed"

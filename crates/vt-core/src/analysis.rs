@@ -22,10 +22,6 @@ pub fn analyse_file(path: &PathBuf, yara_scanner: &YaraScanner) -> ScanReport {
 
     let file_size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
 
-    let hashes = calculate_file_hashes(path).unwrap_or_else(|e| {
-        eprintln!("Error hashing '{}': {}", path.display(), e);
-        std::process::exit(1);
-    });
     let hashes = match calculate_file_hashes(path) {
         Ok(h) => h,
         Err(e) => {

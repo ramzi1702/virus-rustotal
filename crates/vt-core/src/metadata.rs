@@ -144,10 +144,8 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                     if sym.is_import() {
                         continue;
                     }
-                    if let Some(name) = elf.dynstrtab.get_at(sym.st_name) {
-                        if !name.is_empty() {
-                            exports.push(name.to_string());
-                        }
+                    if let Some(name) = elf.dynstrtab.get_at(sym.st_name) && !name.is_empty() {
+                        exports.push(name.to_string());
                     }
                 }
 
@@ -188,95 +186,90 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                     format: FormatMetadata::Executable(meta),
                 });
             }
-            goblin::Object::Mach(macho) => match macho {
-                goblin::mach::Mach::Binary(bin) => {
-                    let machine_str = format!("Mach-O CPU Type: {}", bin.header.cputype);
-
-                    let imports = bin
-                        .imports()
-                        .map(|imps| imps.iter().map(|imp| imp.name.to_string()).collect())
-                        .unwrap_or_default();
-
-                    let exports = bin
-                        .exports()
-                        .map(|exps| exps.iter().map(|exp| exp.name.to_string()).collect())
-                        .unwrap_or_default();
-
-                    let mut sections = Vec::new();
-                    for seg in &bin.segments {
-                        let name = seg.name().unwrap_or_default().to_string();
-                        let virtual_size = seg.vmsize;
-                        let raw_size = seg.filesize;
-                        let start = seg.fileoff as usize;
-                        let end = start + seg.filesize as usize;
-                        let entropy = if end <= bytes.len() {
-                            calculate_entropy(&bytes[start..end])
-                        } else {
-                            0.0
-                        };
-
-                        sections.push(BinarySection {
-                            name,
-                            virtual_size,
-                            raw_size,
-                            entropy,
-                        });
-                    }
-
-                    let meta = BinaryMetadata {
-                        format: "Mach-O".to_string(),
-                        entry_point: Some(bin.entry),
-                        machine: Some(machine_str),
-                        compile_time: None,
-                        imports,
-                        exports,
-                        sections,
+            #[allow(clippy::collapsible_match)]
+            goblin::Object::Mach(macho) => if let goblin::mach::Mach::Binary(bin) = macho {
+                let machine_str = format!("Mach-O CPU Type: {}", bin.header.cputype);
+            
+                let imports = bin
+                    .imports()
+                    .map(|imps| imps.iter().map(|imp| imp.name.to_string()).collect())
+                    .unwrap_or_default();
+            
+                let exports = bin
+                    .exports()
+                    .map(|exps| exps.iter().map(|exp| exp.name.to_string()).collect())
+                    .unwrap_or_default();
+            
+                let mut sections = Vec::new();
+                for seg in &bin.segments {
+                    let name = seg.name().unwrap_or_default().to_string();
+                    let virtual_size = seg.vmsize;
+                    let raw_size = seg.filesize;
+                    let start = seg.fileoff as usize;
+                    let end = start + seg.filesize as usize;
+                    let entropy = if end <= bytes.len() {
+                        calculate_entropy(&bytes[start..end])
+                    } else {
+                        0.0
                     };
-                    return Ok(FileMetadata {
-                        mime_type,
-                        format: FormatMetadata::Executable(meta),
+            
+                    sections.push(BinarySection {
+                        name,
+                        virtual_size,
+                        raw_size,
+                        entropy,
                     });
                 }
-                _ => {}
+            
+                let meta = BinaryMetadata {
+                    format: "Mach-O".to_string(),
+                    entry_point: Some(bin.entry),
+                    machine: Some(machine_str),
+                    compile_time: None,
+                    imports,
+                    exports,
+                    sections,
+                };
+                return Ok(FileMetadata {
+                    mime_type,
+                    format: FormatMetadata::Executable(meta),
+                });
             },
             _ => {}
         }
     }
 
     // 3. Parse PDF Document
-    if mime_type == "application/pdf" || path_ref.extension().map_or(false, |ext| ext == "pdf") {
-        if let Ok(doc) = lopdf::Document::load(path_ref) {
+    if (mime_type == "application/pdf" || path_ref.extension().is_some_and(|ext| ext == "pdf")) 
+        && let Ok(doc) = lopdf::Document::load(path_ref) {
             let page_count = Some(doc.get_pages().len());
             let is_encrypted = doc.is_encrypted();
 
             let mut title = None;
             let mut author = None;
 
-            if let Ok(info_obj) = doc.trailer.get(b"Info") {
-                if let Ok(info_id) = info_obj.as_reference() {
-                    if let Ok(info_dict) = doc.get_object(info_id).and_then(|o| o.as_dict()) {
-                        if let Ok(t_obj) = info_dict.get(b"Title") {
-                            title = t_obj
-                                .as_reference()
-                                .ok()
-                                .and_then(|id| doc.get_object(id).ok())
-                                .or(Some(t_obj))
-                                .and_then(|o| o.as_str().ok())
-                                .map(|s| String::from_utf8_lossy(s).to_string());
-                        }
-                        if let Ok(a_obj) = info_dict.get(b"Author") {
-                            author = a_obj
-                                .as_reference()
-                                .ok()
-                                .and_then(|id| doc.get_object(id).ok())
-                                .or(Some(a_obj))
-                                .and_then(|o| o.as_str().ok())
-                                .map(|s| String::from_utf8_lossy(s).to_string());
-                        }
-                    }
+            if let Ok(info_obj) = doc.trailer.get(b"Info") 
+            && let Ok(info_id) = info_obj.as_reference() 
+            && let Ok(info_dict) = doc.get_object(info_id).and_then(|o| o.as_dict()) {
+                if let Ok(t_obj) = info_dict.get(b"Title") {
+                    title = t_obj
+                        .as_reference()
+                        .ok()
+                        .and_then(|id| doc.get_object(id).ok())
+                        .or(Some(t_obj))
+                        .and_then(|o| o.as_str().ok())
+                        .map(|s| String::from_utf8_lossy(s).to_string());
+                }
+                if let Ok(a_obj) = info_dict.get(b"Author") {
+                    author = a_obj
+                        .as_reference()
+                        .ok()
+                        .and_then(|id| doc.get_object(id).ok())
+                        .or(Some(a_obj))
+                        .and_then(|o| o.as_str().ok())
+                        .map(|s| String::from_utf8_lossy(s).to_string());
                 }
             }
-
             return Ok(FileMetadata {
                 mime_type,
                 format: FormatMetadata::Pdf(PdfMetadata {
@@ -287,59 +280,56 @@ pub fn extract_file_metadata<P: AsRef<Path>>(path: P) -> Result<FileMetadata, Er
                     is_encrypted,
                 }),
             });
-        }
     }
 
     // 4. Parse ZIP Archive
-    if mime_type == "application/zip" || path_ref.extension().map_or(false, |ext| ext == "zip") {
-        if let Ok(file) = File::open(path_ref) {
-            if let Ok(mut archive) = zip::ZipArchive::new(file) {
-                let file_count = archive.len();
-                let mut total_uncompressed_size = 0;
-                let mut files = Vec::new();
+    if (mime_type == "application/zip" || path_ref.extension().is_some_and(|ext| ext == "zip")) 
+    && let Ok(file) = File::open(path_ref) 
+    && let Ok(mut archive) = zip::ZipArchive::new(file) {
+        let file_count = archive.len();
+        let mut total_uncompressed_size = 0;
+        let mut files = Vec::new();
 
-                for i in 0..archive.len() {
-                    if let Ok(f) = archive.by_index(i) {
-                        total_uncompressed_size += f.size();
-                        files.push(ZipMemberInfo {
-                            path: f.name().to_string(),
-                            size: f.size(),
-                            is_directory: f.is_dir(),
-                        });
-                    }
-                }
-
-                return Ok(FileMetadata {
-                    mime_type,
-                    format: FormatMetadata::Zip(ZipMetadata {
-                        file_count,
-                        total_uncompressed_size,
-                        files,
-                    }),
+        for i in 0..archive.len() {
+            if let Ok(f) = archive.by_index(i) {
+                total_uncompressed_size += f.size();
+                files.push(ZipMemberInfo {
+                    path: f.name().to_string(),
+                    size: f.size(),
+                    is_directory: f.is_dir(),
                 });
             }
         }
+
+        return Ok(FileMetadata {
+            mime_type,
+            format: FormatMetadata::Zip(ZipMetadata {
+                file_count,
+                total_uncompressed_size,
+                files,
+            }),
+        });
     }
+    
 
     // 5. Parse Image File
-    if mime_type.starts_with("image/") {
-        if let Ok(img_reader) = image::ImageReader::open(path_ref) {
-            if let Ok(img) = img_reader.decode() {
-                use image::GenericImageView;
-                let (width, height) = img.dimensions();
-                let color_type = format!("{:?}", img.color());
+    if mime_type.starts_with("image/") 
+    && let Ok(img_reader) = image::ImageReader::open(path_ref) 
+    && let Ok(img) = img_reader.decode() {
+        use image::GenericImageView;
+        let (width, height) = img.dimensions();
+        let color_type = format!("{:?}", img.color());
 
-                return Ok(FileMetadata {
-                    mime_type,
-                    format: FormatMetadata::Image(ImageMetadata {
-                        width,
-                        height,
-                        color_type,
-                    }),
-                });
-            }
-        }
+        return Ok(FileMetadata {
+            mime_type,
+            format: FormatMetadata::Image(ImageMetadata {
+                width,
+                height,
+                color_type,
+            }),
+        });    
     }
+    
 
     // 6. Generic File Metadata fallback
     Ok(FileMetadata {

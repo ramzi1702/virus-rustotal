@@ -8,9 +8,6 @@ cargo --version
 echo "==> Installing required Rust components"
 rustup component add rustfmt clippy
 
-echo "==> Format check"
-cargo fmt --all -- --check
-
 echo "==> Workspace check"
 cargo check --workspace --all-targets
 

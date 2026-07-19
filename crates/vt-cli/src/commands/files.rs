@@ -23,7 +23,6 @@ impl Cli {
                 let _ = Cli::command().print_help();
             }
         }
-
         self
     }
 }
@@ -36,44 +35,38 @@ impl Cli {
                     // Validate that each path is actually a file
                     for f in files {
                         if !f.exists() {
-                            eprintln!("Error: '{}' does not exist", f.display());
+                            eprintln!("Error: File '{}' does not exist", f.display());
                             std::process::exit(1);
                         }
                         if !f.is_file() {
-                            eprintln!(
-                                "Error: '{}' is not a file (did you mean --dir?)",
-                                f.display()
-                            );
+                            eprintln!("Error: '{}' is not a file (did you mean --dir?)",f.display());
                             std::process::exit(1);
                         }
                     }
                     files.clone()
-                } else if let Some(dir) = &args.dir {
+                } 
+
+                else if let Some(dir) = &args.dir {
                     // Validate that the path is actually a directory
                     if !dir.exists() {
-                        eprintln!("Error: '{}' does not exist", dir.display());
+                        eprintln!("Error: Folder '{}' does not exist", dir.display());
                         std::process::exit(1);
                     }
                     if !dir.is_dir() {
-                        eprintln!(
-                            "Error: '{}' is not a directory (did you mean --file?)",
-                            dir.display()
-                        );
+                        eprintln!("Error: '{}' is not a directory (did you mean --file?)",dir.display());
                         std::process::exit(1);
                     }
-
                     // Collect all files inside the directory (non-recursive)
                     std::fs::read_dir(dir)
-                        .unwrap_or_else(|e| {
-                            eprintln!("Error reading directory '{}': {}", dir.display(), e);
-                            std::process::exit(1);
-                        })
-                        .filter_map(|entry| {
-                            let path = entry.ok()?.path();
-                            path.is_file().then_some(path)
-                        })
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .map(|entry| entry.path())
+                        .filter(|path| path.is_file())
                         .collect()
-                } else {
+                } 
+
+                else {
                     vec![]
                 }
             }

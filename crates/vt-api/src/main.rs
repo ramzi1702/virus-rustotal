@@ -15,6 +15,7 @@ use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{config::Config, state::AppState};
+
 use vt_core::yara_scan::YaraScanner;
 use vt_core::yara_scan::load_yara_rules;
 

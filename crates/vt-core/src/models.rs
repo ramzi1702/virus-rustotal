@@ -154,6 +154,28 @@ pub struct FileMetadata {
     pub format: FormatMetadata,
 }
 
+/// Overall threat level assessment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeverityLevel {
+    Clean,
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+
+/// Dynamic scan severity assessment score and details.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScanSeverity {
+    /// Severity score between 0 (clean) and 100 (critical malware).
+    pub score: u32,
+    /// Categorized threat level.
+    pub level: SeverityLevel,
+    /// Contributing factors/reasons for the calculated score.
+    pub details: Vec<String>,
+}
+
 /// Complete scan report returned by the analysis engine and persisted to database.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScanReport {
@@ -171,6 +193,9 @@ pub struct ScanReport {
     pub metadata: FileMetadata,
     /// Matched signature rules.
     pub yara_matches: Vec<YaraMatch>,
+    /// Dynamic severity scoring assessment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<ScanSeverity>,
     /// Timestamp when analysis started.
     pub scanned_at: DateTime<Utc>,
     /// Description of failure if the scan failed.
@@ -227,6 +252,7 @@ mod tests {
                     "severity": "high"
                 }),
             }],
+            severity: None,
             scanned_at: Utc::now(),
             error_message: None,
         };

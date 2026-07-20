@@ -1,6 +1,11 @@
-use clap::{Args, Parser, Subcommand};
-
 use std::path::PathBuf;
+use clap::{Args, Parser, Subcommand, ValueEnum};
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub enum OutputFormat {
+    Human,
+    Json,
+}
 
 #[derive(Parser)]
 #[command(name = "MyCli", about = "Manages files containing malware")]
@@ -16,13 +21,20 @@ pub enum Commands {
 }
 
 #[derive(Args)]
-#[group(multiple = false)]
 pub struct AnalyseArgs {
     /// Give one or multiple files to analyse
-    #[arg(short, long, num_args = 1, action = clap::ArgAction::Append,)]
+    #[arg(short, long, action = clap::ArgAction::Append)]
     pub file: Option<Vec<PathBuf>>,
 
     /// Give one directory that contains files to analyse
-    #[arg(short, long, num_args = 1, conflicts_with = "file")]
+    #[arg(short, long)]
     pub dir: Option<PathBuf>,
+
+    /// Give the yara rule file
+    #[arg(short, long)]
+    pub yara_file: Option<PathBuf>,
+
+    /// Output format for scan results
+    #[arg(short, long, value_enum, default_value_t = OutputFormat::Human)]
+    pub output: OutputFormat,
 }

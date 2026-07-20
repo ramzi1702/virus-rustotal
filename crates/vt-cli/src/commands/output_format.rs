@@ -5,17 +5,26 @@ pub fn print_human_report(report: &ScanReport) {
     println!("Size:    {} bytes", report.file_size);
     println!("Status:  {:?}", report.status);
     println!("MIME:    {}", report.metadata.mime_type);
+    
+    if let Some(sev) = &report.severity {
+        println!();
+        println!("Severity: [{:?}] Score: {}/100", sev.level, sev.score);
+        for detail in &sev.details {
+            println!("  - {}", detail);
+        }
+    }
+
     println!();
     println!("Hashes:");
     println!("  MD5:    {}", report.hashes.md5);
     println!("  SHA1:   {}", report.hashes.sha1);
     println!("  SHA256: {}", report.hashes.sha256);
     println!("  BLAKE3: {}", report.hashes.blake3);
+
     if report.yara_matches.is_empty() {
         println!();
         println!("YARA:    no matches");
-    } 
-    else {
+    } else {
         println!();
         println!("YARA matches ({}):", report.yara_matches.len());
         for m in &report.yara_matches {

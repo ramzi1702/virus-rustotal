@@ -54,11 +54,10 @@ pub fn calculate_severity(metadata: &FileMetadata, yara_matches: &[YaraMatch]) -
     }
 
     // 3. PDF Document Encryption Analysis
-    if let FormatMetadata::Pdf(pdf) = &metadata.format {
-        if pdf.is_encrypted {
-            score += 10;
-            details.push("PDF document is password-encrypted".to_string());
-        }
+    if let FormatMetadata::Pdf(pdf) = &metadata.format 
+    && pdf.is_encrypted {
+        score += 10;
+        details.push("PDF document is password-encrypted".to_string());
     }
 
     // 4. Archive Member Suspicious Extension Analysis

@@ -10,8 +10,13 @@ dist/
 # Vim
 *.swp
 
-# project 
+
+# .env
 .env
+.env.*
+
+# project 
+*.swp
 *.db
 *.sqlite
 *.sqlite3

@@ -1,9 +1,5 @@
-use axum::{Json, response::IntoResponse};
-use serde_json::json;
+use axum::{response::IntoResponse, http::StatusCode};
 
 pub async fn health_check() -> impl IntoResponse {
-    Json(json!({
-        "status": "ok",
-        "service": "vt-api"
-    }))
+    (StatusCode::ACCEPTED, "Server UP")
 }

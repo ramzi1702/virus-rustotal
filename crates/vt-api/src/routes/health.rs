@@ -1,5 +1,5 @@
-use axum::{response::IntoResponse, http::StatusCode};
+use axum::{http::StatusCode, response::IntoResponse};
 
 pub async fn health_check() -> impl IntoResponse {
-    (StatusCode::ACCEPTED, "Server UP")
+    (StatusCode::OK, "Server UP")
 }

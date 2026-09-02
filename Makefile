@@ -1,6 +1,7 @@
 .PHONY: ci ci-fast ci-full fmt check clippy test audit deny
 
-ci: ci-fast
+watch-api:
+	cargo watch -x "run -p vt-api"
 
 ci-fast:
 	./scripts/ci-fast.sh

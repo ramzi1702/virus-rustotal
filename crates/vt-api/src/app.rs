@@ -1,11 +1,11 @@
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 
 use crate::routes::{
     health::health_check,
-    scans::{list_scans, upload_file},
+    scans::{delete_scan, list_scans, upload_file},
 };
 use crate::state::AppState;
 
@@ -14,7 +14,8 @@ pub fn app(state: AppState) -> Router {
 
     let scans_routes = Router::new()
         .route("/scans/upload", post(upload_file))
-        .route("/scans", get(list_scans));
+        .route("/scans", get(list_scans))
+        .route("/scans/{id}", delete(delete_scan));
 
     home_routes.merge(scans_routes).with_state(state)
 }

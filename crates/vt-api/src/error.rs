@@ -1,3 +1,4 @@
+use crate::api_types::scans::ScanConversionError;
 use axum::{
     Json,
     extract::multipart::MultipartError,
@@ -5,8 +6,6 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde_json::json;
-
-use crate::api_types::scans::ScanConversionError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -20,6 +19,8 @@ pub enum ApiError {
     Multipart(#[from] MultipartError),
     #[error("a scan with this identifier already exists")]
     Conflict,
+    #[error("scan not found")]
+    NotFound,
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
     #[error("data conversion error: {0}")]
@@ -54,6 +55,7 @@ impl IntoResponse for ApiError {
                 )
             }
             ApiError::Conflict => (StatusCode::CONFLICT, self.to_string()),
+            ApiError::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
         };
         (status, Json(json!({ "error": message }))).into_response()
     }

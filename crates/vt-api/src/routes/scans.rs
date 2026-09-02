@@ -1,11 +1,12 @@
-use std::io::Write;
-
 use axum::{
     Json,
+    extract::Path,
     extract::{Multipart, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use std::io::Write;
+use uuid::Uuid;
 
 use vt_core::models::ScanReport;
 
@@ -111,4 +112,20 @@ pub async fn upload_file(
     })?;
 
     Ok((StatusCode::CREATED, Json(report)))
+}
+
+pub async fn delete_scan(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    let result = sqlx::query("DELETE FROM scans WHERE id = $1")
+        .bind(id)
+        .execute(&state.db)
+        .await?;
+
+    if result.rows_affected() == 0 {
+        Err(ApiError::NotFound)
+    } else {
+        Ok(StatusCode::NO_CONTENT)
+    }
 }

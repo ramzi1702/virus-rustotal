@@ -30,6 +30,24 @@ pub async fn list_scans(State(state): State<AppState>) -> Result<Response, ApiEr
     Ok(Json(reports).into_response())
 }
 
+pub async fn get_scan(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ScanReport>, ApiError> {
+    let row = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans WHERE id = $1")
+        .bind(id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(|e| match e {
+            sqlx::Error::RowNotFound => ApiError::NotFound,
+            other => ApiError::Database(other),
+        })?;
+
+    let report = ScanReport::try_from(row)?;
+
+    Ok(Json(report))
+}
+
 pub async fn upload_file(
     State(state): State<AppState>,
     mut multipart: Multipart,

@@ -28,12 +28,12 @@ pub async fn list_scans(State(state): State<AppState>) -> Result<Response, ApiEr
 
     Ok(Json(reports).into_response())
 }
+
 pub async fn upload_file(
     State(state): State<AppState>,
     mut multipart: Multipart,
-) -> Result<Json<ScanReport>, ApiError> {
+) -> Result<(StatusCode, Json<ScanReport>), ApiError> {
     let mut found: Option<(String, axum::body::Bytes)> = None;
-
     while let Some(field) = multipart.next_field().await? {
         if field.name() == Some("file") {
             let original_name = field.file_name().unwrap_or("unnamed").to_string();
@@ -42,7 +42,6 @@ pub async fn upload_file(
             break;
         }
     }
-
     let (original_name, data) = found.ok_or(ApiError::MissingFile)?;
 
     if data.is_empty() {
@@ -52,8 +51,6 @@ pub async fn upload_file(
         return Err(ApiError::FileTooLarge);
     }
 
-    // analyse_file() reads the filename off the path, so write with the
-    // original name preserved inside a scoped temp dir.
     let temp_dir = tempfile::tempdir().map_err(|e| ApiError::Internal(e.into()))?;
     let temp_path = temp_dir.path().join(&original_name);
     std::fs::File::create(&temp_path)
@@ -63,11 +60,55 @@ pub async fn upload_file(
     let scanner = state.yara_scanner.clone();
     let report = tokio::task::spawn_blocking(move || {
         let report = vt_core::analysis::analyse_file(&temp_path, &scanner);
-        drop(temp_dir); // explicit: keep temp file alive until analysis finishes
+        drop(temp_dir);
         report
     })
     .await
     .map_err(|e| ApiError::Internal(e.into()))?;
 
-    Ok(Json(report))
+    let row = ScanRow::try_from(&report)?;
+
+    sqlx::query_as::<_, ScanRow>(
+        "INSERT INTO scans (
+            id, file_name, file_size, status,
+            md5, sha1, sha256, blake3, tlsh,
+            metadata, yara_matches,
+            severity_score, severity_level, severity_details,
+            scanned_at, error_message
+        ) VALUES (
+            $1, $2, $3, $4,
+            $5, $6, $7, $8, $9,
+            $10, $11,
+            $12, $13, $14,
+            $15, $16
+        ) RETURNING *",
+    )
+    .bind(row.id)
+    .bind(row.file_name)
+    .bind(row.file_size)
+    .bind(row.status)
+    .bind(row.md5)
+    .bind(row.sha1)
+    .bind(row.sha256)
+    .bind(row.blake3)
+    .bind(row.tlsh)
+    .bind(row.metadata)
+    .bind(row.yara_matches)
+    .bind(row.severity_score)
+    .bind(row.severity_level)
+    .bind(row.severity_details)
+    .bind(row.scanned_at)
+    .bind(row.error_message)
+    .fetch_one(&state.db)
+    .await
+    .map_err(|e| {
+        if let sqlx::Error::Database(db_err) = &e {
+            if db_err.is_unique_violation() {
+                return ApiError::Conflict;
+            }
+        }
+        ApiError::Database(e)
+    })?;
+
+    Ok((StatusCode::CREATED, Json(report)))
 }

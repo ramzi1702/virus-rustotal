@@ -18,6 +18,8 @@ pub enum ApiError {
     EmptyFile,
     #[error("failed to read multipart body: {0}")]
     Multipart(#[from] MultipartError),
+    #[error("a scan with this identifier already exists")]
+    Conflict,
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
     #[error("data conversion error: {0}")]
@@ -51,6 +53,7 @@ impl IntoResponse for ApiError {
                     "internal server error".into(),
                 )
             }
+            ApiError::Conflict => (StatusCode::CONFLICT, self.to_string()),
         };
         (status, Json(json!({ "error": message }))).into_response()
     }

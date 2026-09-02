@@ -3,11 +3,31 @@ use std::io::Write;
 use axum::{
     Json,
     extract::{Multipart, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
 };
+
 use vt_core::models::ScanReport;
 
+use crate::api_types::scans::ScanRow;
 use crate::{error::ApiError, state::AppState};
 
+pub async fn list_scans(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let rows = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans ORDER BY created_at DESC")
+        .fetch_all(&state.db)
+        .await?;
+
+    if rows.is_empty() {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+
+    let reports = rows
+        .into_iter()
+        .map(ScanReport::try_from)
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(Json(reports).into_response())
+}
 pub async fn upload_file(
     State(state): State<AppState>,
     mut multipart: Multipart,

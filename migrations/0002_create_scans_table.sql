@@ -35,7 +35,10 @@ CREATE TABLE IF NOT EXISTS scans (
 
     -- Constraints
     CONSTRAINT scans_status_check
-        CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+        CHECK (status IN ('pending', 'processing', 'completed', 'failed')),
+
+    CONSTRAINT scans_severity_level_check
+        CHECK (severity_level IS NULL OR severity_level IN ('clean', 'low', 'medium', 'high', 'critical')),
 
     CONSTRAINT scans_severity_score_check
         CHECK (severity_score IS NULL OR severity_score BETWEEN 0 AND 100)

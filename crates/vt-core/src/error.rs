@@ -24,3 +24,32 @@ pub enum Error {
     #[error("YARA error: {0}")]
     Yara(String),
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_error_messages() {
+        assert_eq!(
+            Error::Metadata("bad header".into()).to_string(),
+            "Metadata extraction error: bad header"
+        );
+        assert_eq!(
+            Error::Fuzzy("too short".into()).to_string(),
+            "Fuzzy hashing error: too short"
+        );
+        assert_eq!(
+            Error::Yara("syntax".into()).to_string(),
+            "YARA error: syntax"
+        );
+    }
+
+    #[test]
+    fn test_io_error_converts_with_from() {
+        let io = std::io::Error::new(std::io::ErrorKind::NotFound, "gone");
+        let err: Error = io.into();
+        assert!(matches!(err, Error::Io(_)));
+        assert_eq!(err.to_string(), "I/O error: gone");
+    }
+}

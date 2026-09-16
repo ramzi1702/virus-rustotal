@@ -23,6 +23,10 @@ pub enum Error {
     /// An error occurred in the YARA scanner or rule parsing.
     #[error("YARA error: {0}")]
     Yara(String),
+
+    /// An error occurred while sanitizing a document (CDR).
+    #[error("Sanitization error: {0}")]
+    Cdr(String),
 }
 
 #[cfg(test)]

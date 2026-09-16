@@ -3,9 +3,11 @@
 //! It provides interfaces and implementations for analyzing files, computing cryptographic
 //! hashes, performing locality-sensitive fuzzy hashing (TLSH), executing signature-based
 //! rules using YARA-X, extracting file-format-specific metadata (PE, ELF, PDF, ZIP, Images),
-//! and pulling out suspicious printable strings (URLs, IPs, registry keys, API names).
+//! pulling out suspicious printable strings (URLs, IPs, registry keys, API names), and
+//! correlating scan reports to find similar files.
 
 pub mod analysis;
+pub mod correlation;
 pub mod error;
 pub mod fuzzy;
 pub mod hashing;

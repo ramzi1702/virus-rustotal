@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use vt_core::models::{
     FileHashes, FileMetadata, FormatMetadata, ScanReport, ScanSeverity, ScanStatus, SeverityLevel,
-    YaraMatch,
+    SuspiciousString, YaraMatch,
 };
 
 /// Row shape matching the `scans` table, used directly with sqlx's query mapping.
@@ -23,6 +23,7 @@ pub struct ScanRow {
     pub tlsh: Option<String>,
     pub metadata: Option<Json<FileMetadata>>,
     pub yara_matches: Json<Vec<YaraMatch>>,
+    pub suspicious_strings: Json<Vec<SuspiciousString>>,
     pub severity_score: Option<i32>, // Postgres INTEGER -> i32; ScanSeverity.score is u32
     pub severity_level: Option<String>,
     pub severity_details: Option<Vec<String>>,
@@ -114,6 +115,7 @@ impl TryFrom<&ScanReport> for ScanRow {
             blake3: Some(report.hashes.blake3.clone()),
             tlsh: report.hashes.tlsh.clone(),
             metadata: Some(Json(report.metadata.clone())),
+            suspicious_strings: Json(report.suspicious_strings.clone()),
             yara_matches: Json(report.yara_matches.clone()),
             severity_score,
             severity_level,
@@ -166,6 +168,7 @@ impl TryFrom<ScanRow> for ScanReport {
             hashes,
             metadata,
             yara_matches: row.yara_matches.0,
+            suspicious_strings: row.suspicious_strings.0,
             severity,
             scanned_at: row.scanned_at.unwrap_or(row.created_at),
             error_message: row.error_message,

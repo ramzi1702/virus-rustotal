@@ -93,13 +93,15 @@ pub async fn upload_file(
             md5, sha1, sha256, blake3, tlsh,
             metadata, yara_matches,
             severity_score, severity_level, severity_details,
-            scanned_at, error_message
+            scanned_at, error_message,
+            suspicious_strings
         ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7, $8, $9,
             $10, $11,
             $12, $13, $14,
-            $15, $16
+            $15, $16,
+            $17
         ) RETURNING *",
     )
     .bind(row.id)
@@ -118,6 +120,7 @@ pub async fn upload_file(
     .bind(row.severity_details)
     .bind(row.scanned_at)
     .bind(row.error_message)
+    .bind(row.suspicious_strings)
     .fetch_one(&state.db)
     .await
     .map_err(|e| {

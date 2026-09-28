@@ -1,13 +1,17 @@
 use axum::{
     Json,
     extract::Path,
+    extract::Query,
     extract::{Multipart, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use serde::Deserialize;
+use sqlx::PgPool;
 use std::io::Write;
 use uuid::Uuid;
 
+use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
 use vt_core::models::ScanReport;
 
 use crate::api_types::scans::ScanRow;
@@ -29,23 +33,53 @@ pub async fn list_scans(State(state): State<AppState>) -> Result<Response, ApiEr
 
     Ok(Json(reports).into_response())
 }
-
-pub async fn get_scan(
-    State(state): State<AppState>,
-    Path(id): Path<Uuid>,
-) -> Result<Json<ScanReport>, ApiError> {
+async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
     let row = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans WHERE id = $1")
         .bind(id)
-        .fetch_one(&state.db)
+        .fetch_one(pool)
         .await
         .map_err(|e| match e {
             sqlx::Error::RowNotFound => ApiError::NotFound,
             other => ApiError::Database(other),
         })?;
 
-    let report = ScanReport::try_from(row)?;
+    Ok(ScanReport::try_from(row)?)
+}
 
-    Ok(Json(report))
+pub async fn get_scan(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ScanReport>, ApiError> {
+    Ok(Json(fetch_scan(&state.db, id).await?))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CorrelationParams {
+    /// Minimum similarity score (0-100). Defaults to vt-core's DEFAULT_MIN_SCORE.
+    pub min_score: Option<u32>,
+}
+
+pub async fn get_scan_correlations(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Query(params): Query<CorrelationParams>,
+) -> Result<Json<Vec<Correlation>>, ApiError> {
+    let target = fetch_scan(&state.db, id).await?;
+
+    let candidate_rows =
+        sqlx::query_as::<_, ScanRow>("SELECT * FROM scans WHERE id <> $1 AND status = 'completed'")
+            .bind(id)
+            .fetch_all(&state.db)
+            .await?;
+
+    let candidates = candidate_rows
+        .into_iter()
+        .map(ScanReport::try_from)
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let min_score = params.min_score.unwrap_or(DEFAULT_MIN_SCORE);
+
+    Ok(Json(find_similar(&target, &candidates, min_score)))
 }
 
 pub async fn upload_file(

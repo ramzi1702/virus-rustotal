@@ -112,7 +112,10 @@ pub fn classify(s: &str) -> Option<(StringCategory, String)> {
     if let Some(m) = EMAIL_RE.find(s) {
         return Some((StringCategory::Email, m.as_str().to_string()));
     }
-    if let Some(m) = IPV4_RE.find(s) {
+    // Four-part version numbers (e.g. `version="5.1.0.0"` in PE manifests) look like IPs.
+    if let Some(m) = IPV4_RE.find(s)
+        && !s.to_ascii_lowercase().contains("version")
+    {
         return Some((StringCategory::IpAddress, m.as_str().to_string()));
     }
     if let Some(m) = REGISTRY_RE.find(s) {
@@ -188,7 +191,13 @@ mod tests {
 
     #[test]
     fn test_classify_rejects_invalid_ip() {
-        assert!(classify("version 999.1.1.1 build").is_none());
+        assert!(classify("build 999.1.1.1 rc").is_none());
+    }
+
+    #[test]
+    fn test_classify_ignores_version_numbers() {
+        assert!(classify(r#"    version="5.1.0.0""#).is_none());
+        assert!(classify("Product Version 10.0.19041.1").is_none());
     }
 
     #[test]

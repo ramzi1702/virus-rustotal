@@ -2,14 +2,20 @@
 //!
 //! It provides interfaces and implementations for analyzing files, computing cryptographic
 //! hashes, performing locality-sensitive fuzzy hashing (TLSH), executing signature-based
-//! rules using YARA-X, and extracting file-format-specific metadata (PE, ELF, PDF, ZIP, Images).
+//! rules using YARA-X, extracting file-format-specific metadata (PE, ELF, PDF, ZIP, Images),
+//! pulling out suspicious printable strings (URLs, IPs, registry keys, API names),
+//! correlating scan reports to find similar files, and removing active content from
+//! documents (CDR).
 
 pub mod analysis;
+pub mod cdr;
+pub mod correlation;
 pub mod error;
 pub mod fuzzy;
 pub mod hashing;
 pub mod metadata;
 pub mod models;
+pub mod strings;
 pub mod yara_scan;
 
 /// Returns the static name of the core scanning engine.

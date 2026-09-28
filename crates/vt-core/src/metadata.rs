@@ -359,6 +359,63 @@ mod tests {
     }
 
     #[test]
+    fn test_calculate_entropy_empty() {
+        assert_eq!(calculate_entropy(&[]), 0.0);
+    }
+
+    #[test]
+    fn test_calculate_entropy_two_symbols() {
+        // Half zeros, half ones: exactly one bit of entropy.
+        let mut bytes = vec![0u8; 50];
+        bytes.extend(vec![1u8; 50]);
+        assert!((calculate_entropy(&bytes) - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_pe_machine_strings() {
+        assert_eq!(get_machine_string(0x014c), "Intel 386");
+        assert_eq!(get_machine_string(0x8664), "AMD64 (x64)");
+        assert_eq!(get_machine_string(0xaa64), "ARM64");
+        assert_eq!(get_machine_string(0x1234), "Unknown (0x1234)");
+    }
+
+    #[test]
+    fn test_elf_machine_strings() {
+        assert_eq!(get_elf_machine_string(3), "Intel 80386");
+        assert_eq!(get_elf_machine_string(62), "Advanced Micro Devices X86-64");
+        assert_eq!(get_elf_machine_string(183), "AArch64 (64-bit ARM)");
+        assert_eq!(get_elf_machine_string(0xff), "Unknown (0xff)");
+    }
+
+    #[test]
+    fn test_extract_metadata_uses_extension_when_content_unknown() {
+        // Bytes with no magic number: MIME must fall back to the extension.
+        let temp_dir = tempfile::tempdir().unwrap();
+        let file_path = temp_dir.path().join("notes.json");
+        std::fs::write(&file_path, b"{\"a\": 1}").unwrap();
+
+        let metadata = extract_file_metadata(&file_path).unwrap();
+        assert_eq!(metadata.mime_type, "application/json");
+        assert!(matches!(metadata.format, FormatMetadata::Generic));
+    }
+
+    #[test]
+    fn test_extract_metadata_corrupt_zip_falls_back_to_generic() {
+        // Right extension, wrong content: the ZIP parser fails and we degrade gracefully.
+        let temp_dir = tempfile::tempdir().unwrap();
+        let file_path = temp_dir.path().join("broken.zip");
+        std::fs::write(&file_path, b"this is not a zip archive at all").unwrap();
+
+        let metadata = extract_file_metadata(&file_path).unwrap();
+        assert!(matches!(metadata.format, FormatMetadata::Generic));
+    }
+
+    #[test]
+    fn test_extract_metadata_missing_file() {
+        assert!(extract_file_metadata("no/such/file.bin").is_err());
+    }
+
+    #[test]
     fn test_extract_generic_metadata() {
         let temp_dir = tempfile::tempdir().unwrap();
         let file_path = temp_dir.path().join("test.txt");

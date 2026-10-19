@@ -1,5 +1,4 @@
-//! Centralized API error type, converted into HTTP responses.
-
+use crate::api_types::scans::ScanConversionError;
 use axum::{
     Json,
     extract::multipart::MultipartError,
@@ -12,16 +11,20 @@ use serde_json::json;
 pub enum ApiError {
     #[error("no file was provided in the upload")]
     MissingFile,
-
     #[error("uploaded file exceeds the maximum allowed size")]
     FileTooLarge,
-
     #[error("uploaded file is empty")]
     EmptyFile,
-
     #[error("failed to read multipart body: {0}")]
     Multipart(#[from] MultipartError),
-
+    #[error("a scan with this identifier already exists")]
+    Conflict,
+    #[error("scan not found")]
+    NotFound,
+    #[error("database error: {0}")]
+    Database(#[from] sqlx::Error),
+    #[error("data conversion error: {0}")]
+    Conversion(#[from] ScanConversionError),
     #[error("internal server error")]
     Internal(#[from] anyhow::Error),
 }
@@ -33,6 +36,17 @@ impl IntoResponse for ApiError {
             ApiError::FileTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, self.to_string()),
             ApiError::EmptyFile => (StatusCode::BAD_REQUEST, self.to_string()),
             ApiError::Multipart(_) => (StatusCode::BAD_REQUEST, self.to_string()),
+            ApiError::Database(err) => {
+                tracing::error!(error = ?err, "database error");
+                (StatusCode::INTERNAL_SERVER_ERROR, "database error".into())
+            }
+            ApiError::Conversion(err) => {
+                tracing::error!(error = ?err, "data conversion error");
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "internal data error".into(),
+                )
+            }
             ApiError::Internal(err) => {
                 tracing::error!(error = ?err, "internal error");
                 (
@@ -40,8 +54,9 @@ impl IntoResponse for ApiError {
                     "internal server error".into(),
                 )
             }
+            ApiError::Conflict => (StatusCode::CONFLICT, self.to_string()),
+            ApiError::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
         };
-
         (status, Json(json!({ "error": message }))).into_response()
     }
 }

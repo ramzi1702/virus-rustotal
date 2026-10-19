@@ -3,9 +3,10 @@
 //! Provides the entry point for running the Axum REST API web server, connecting
 //! to the database pool, setting up route handlers, and initializing tracing.
 
+mod api_types;
+mod app;
 mod config;
 mod db;
-mod app;
 mod error;
 mod routes;
 mod state;
@@ -36,21 +37,20 @@ async fn main() {
     let rule_source = load_yara_rules(&config.yara_rules_path);
     let yara_scanner =
         YaraScanner::from_source(&rule_source).expect("failed to compile YARA rules");
-
     let max_upload_bytes = config.max_upload_bytes;
-    let state = AppState::new(config, yara_scanner);
 
-    let _db = db().await;
-    let app = app()
-        .layer(DefaultBodyLimit::max(max_upload_bytes))
-        .with_state(state);
+    let db = db().await;
+    let state = AppState::new(config, yara_scanner, db);
 
-    let port: u16 = env::var("RUST_APP_PORT")                                   
-        .ok()                                                                   
-        .and_then(|p| p.parse().ok())                                           
-        .unwrap();   
+    let app = app(state).layer(DefaultBodyLimit::max(max_upload_bytes));
+
+    let port: u16 = env::var("RUST_APP_PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap();
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let listener = tokio::net::TcpListener::bind(addr).await
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
         .expect("failed to bind API server");
 
     tracing::info!("vt-api listening on http://{}", addr);

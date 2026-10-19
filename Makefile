@@ -1,7 +1,8 @@
 .PHONY: ci ci-fast ci-full fmt check clippy test audit deny
 vt-desktop:
 	bun run --cwd apps/desktop tauri dev
-
+vt-web:
+	bun run --cwd apps/web dev
 vt-api:
 	cargo watch -x "run -p vt-api"
 

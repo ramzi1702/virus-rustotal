@@ -4,6 +4,7 @@ members = [
     "crates/vt-core",
     "crates/vt-api",
     "crates/vt-cli",
+    "apps/desktop/src-tauri",
 ]
 
 default-members = [

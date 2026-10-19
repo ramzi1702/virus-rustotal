@@ -6,6 +6,7 @@
 mod api_types;
 mod app;
 mod config;
+mod cors;
 mod db;
 mod error;
 mod routes;

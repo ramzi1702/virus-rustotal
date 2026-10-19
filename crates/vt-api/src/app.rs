@@ -9,6 +9,8 @@ use crate::routes::{
 };
 use crate::state::AppState;
 
+use crate::cors::cors_layer_from_env;
+
 pub fn app(state: AppState) -> Router {
     let home_routes = Router::new().route("/health", get(health_check));
 
@@ -18,5 +20,8 @@ pub fn app(state: AppState) -> Router {
         .route("/scans/{id}", get(get_scan).delete(delete_scan))
         .route("/scans/{id}/correlations", get(get_scan_correlations));
 
-    home_routes.merge(scans_routes).with_state(state)
+    home_routes
+        .merge(scans_routes)
+        .with_state(state)
+        .layer(cors_layer_from_env())
 }

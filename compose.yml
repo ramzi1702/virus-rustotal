@@ -36,5 +36,16 @@ services:
       db:
         condition: service_healthy
 
+  web:
+    container_name: vt-web
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:9001}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - app
 volumes:
   pg_data:

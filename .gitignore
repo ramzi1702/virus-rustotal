@@ -13,9 +13,9 @@ dist/
 
 # .env
 .env
-.env.*
+.env.production
 
-# project 
+# project
 *.swp
 *.db
 *.sqlite

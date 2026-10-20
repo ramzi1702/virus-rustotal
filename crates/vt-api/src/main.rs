@@ -14,7 +14,10 @@ mod state;
 
 use axum::extract::DefaultBodyLimit;
 use dotenvy::dotenv;
-use std::{env, net::SocketAddr};
+use std::{
+    env,
+    net::{IpAddr, SocketAddr},
+};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::app::app;
@@ -45,11 +48,16 @@ async fn main() {
 
     let app = app(state).layer(DefaultBodyLimit::max(max_upload_bytes));
 
+    let host: IpAddr = env::var("RUST_APP_HOST")
+        .unwrap_or_else(|_| "127.0.0.1".into())
+        .parse()
+        .expect("RUST_APP_HOST must be a valid IP address");
     let port: u16 = env::var("RUST_APP_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap();
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+        .expect("RUST_APP_PORT must be set")
+        .parse()
+        .expect("RUST_APP_PORT must be a valid port number");
+    let addr = SocketAddr::new(host, port);
+
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .expect("failed to bind API server");

@@ -100,3 +100,61 @@ a { color: var(--accent); }
   }
   .content { padding: 1rem; }
 }
+
+/* Shared helpers */
+.muted { color: var(--muted); }
+.error {
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+}
+.empty { color: var(--muted); }
+.empty a { display: inline-block; margin-top: 0.5rem; }
+
+/* Scans table */
+.table-wrapper { overflow-x: auto; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr:hover { background: var(--bg); }
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.badge--status-completed { background: #e7f6ec; color: #1a7f37; }
+.badge--status-processing { background: #fff6e5; color: #b26a00; }
+.badge--status-pending { background: #eef1f4; color: #5f6b7a; }
+.badge--status-failed { background: #fdeceb; color: #b42318; }
+
+.badge--severity-clean { background: #e7f6ec; color: #1a7f37; }
+.badge--severity-low { background: #eef1f4; color: #5f6b7a; }
+.badge--severity-medium { background: #fff6e5; color: #b26a00; }
+.badge--severity-high { background: #fdecd9; color: #c4471c; }
+.badge--severity-critical { background: #fdeceb; color: #b42318; }

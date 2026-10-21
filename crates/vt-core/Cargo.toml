@@ -36,7 +36,12 @@ tempfile = "3.27.0"
 thiserror = "2.0.18"
 tlsh-rs = "0.1.0"
 tracing = "0.1.44"
+utoipa = { version = "5.5.0", features = ["chrono", "uuid"], optional = true }
 uuid = { version = "1.23.2", features = ["v4", "serde"] }
 walkdir = "2.5.0"
 yara-x = "1.17.0"
 zip = "8.6.0"
+
+[features]
+# Génère les schémas OpenAPI (utoipa::ToSchema) des modèles, utilisé par vt-api.
+openapi = ["dep:utoipa"]

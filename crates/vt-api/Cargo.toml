@@ -26,8 +26,11 @@ tower = "0.5.3"
 tower-http = { version = "0.6.11", features = ["cors", "trace", "fs", "limit", "timeout", "compression-full"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
-utoipa = "5.5.0"
-utoipa-swagger-ui = "9.0.2"
+utoipa = { version = "5.5.0", features = ["axum_extras", "chrono", "uuid"] }
+utoipa-swagger-ui = { version = "9.0.2", features = ["axum", "vendored"] }
 uuid = { version = "1.23.2", features = ["v4", "serde"] }
 validator = { version = "0.20.0", features = ["derive"] }
-vt-core.workspace = true
+vt-core = { workspace = true, features = ["openapi"] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }

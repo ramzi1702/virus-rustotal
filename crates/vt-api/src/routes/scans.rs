@@ -15,8 +15,31 @@ use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
 use vt_core::models::ScanReport;
 
 use crate::api_types::scans::ScanRow;
-use crate::{error::ApiError, state::AppState};
+use crate::{
+    error::{ApiError, ErrorResponse},
+    state::AppState,
+};
 
+/// Formulaire multipart attendu par `POST /scans/upload` (documentation uniquement).
+#[derive(utoipa::ToSchema)]
+#[allow(dead_code)]
+pub struct UploadForm {
+    /// Fichier à analyser.
+    #[schema(value_type = String, format = Binary)]
+    pub file: Vec<u8>,
+}
+
+/// Liste l'historique des scans, du plus récent au plus ancien.
+#[utoipa::path(
+    get,
+    path = "/scans",
+    tag = "scans",
+    responses(
+        (status = 200, description = "Historique des scans", body = Vec<ScanReport>),
+        (status = 204, description = "Aucun scan enregistré"),
+        (status = 500, description = "Erreur interne", body = ErrorResponse),
+    )
+)]
 pub async fn list_scans(State(state): State<AppState>) -> Result<Response, ApiError> {
     let rows = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans ORDER BY created_at DESC")
         .fetch_all(&state.db)
@@ -46,6 +69,19 @@ async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
     Ok(ScanReport::try_from(row)?)
 }
 
+/// Récupère le rapport d'un scan.
+#[utoipa::path(
+    get,
+    path = "/scans/{id}",
+    tag = "scans",
+    params(("id" = Uuid, Path, description = "Identifiant du scan")),
+    responses(
+        (status = 200, description = "Rapport du scan", body = ScanReport),
+        (status = 400, description = "Identifiant invalide (pas un UUID)"),
+        (status = 404, description = "Scan inconnu", body = ErrorResponse),
+        (status = 500, description = "Erreur interne", body = ErrorResponse),
+    )
+)]
 pub async fn get_scan(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -53,12 +89,26 @@ pub async fn get_scan(
     Ok(Json(fetch_scan(&state.db, id).await?))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct CorrelationParams {
     /// Minimum similarity score (0-100). Defaults to vt-core's DEFAULT_MIN_SCORE.
     pub min_score: Option<u32>,
 }
 
+/// Liste les fichiers déjà scannés qui ressemblent à ce scan.
+#[utoipa::path(
+    get,
+    path = "/scans/{id}/correlations",
+    tag = "scans",
+    params(("id" = Uuid, Path, description = "Identifiant du scan"), CorrelationParams),
+    responses(
+        (status = 200, description = "Fichiers similaires, triés par score", body = Vec<Correlation>),
+        (status = 400, description = "Identifiant invalide (pas un UUID)"),
+        (status = 404, description = "Scan inconnu", body = ErrorResponse),
+        (status = 500, description = "Erreur interne", body = ErrorResponse),
+    )
+)]
 pub async fn get_scan_correlations(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -82,6 +132,20 @@ pub async fn get_scan_correlations(
     Ok(Json(find_similar(&target, &candidates, min_score)))
 }
 
+/// Envoie un fichier, l'analyse immédiatement et enregistre le rapport.
+#[utoipa::path(
+    post,
+    path = "/scans/upload",
+    tag = "scans",
+    request_body(content = UploadForm, content_type = "multipart/form-data"),
+    responses(
+        (status = 201, description = "Fichier analysé, rapport créé", body = ScanReport),
+        (status = 400, description = "Champ `file` absent, fichier vide ou multipart invalide", body = ErrorResponse),
+        (status = 409, description = "Un scan avec cet identifiant existe déjà", body = ErrorResponse),
+        (status = 413, description = "Fichier trop volumineux", body = ErrorResponse),
+        (status = 500, description = "Erreur interne", body = ErrorResponse),
+    )
+)]
 pub async fn upload_file(
     State(state): State<AppState>,
     mut multipart: Multipart,
@@ -169,6 +233,19 @@ pub async fn upload_file(
     Ok((StatusCode::CREATED, Json(report)))
 }
 
+/// Supprime un scan.
+#[utoipa::path(
+    delete,
+    path = "/scans/{id}",
+    tag = "scans",
+    params(("id" = Uuid, Path, description = "Identifiant du scan")),
+    responses(
+        (status = 204, description = "Scan supprimé"),
+        (status = 400, description = "Identifiant invalide (pas un UUID)"),
+        (status = 404, description = "Scan inconnu", body = ErrorResponse),
+        (status = 500, description = "Erreur interne", body = ErrorResponse),
+    )
+)]
 pub async fn delete_scan(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,

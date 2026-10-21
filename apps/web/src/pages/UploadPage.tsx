@@ -4,6 +4,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { uploadScan } from "../lib/api";
 import { formatBytes } from "../lib/format";
+import { ErrorMessage } from "../components/ui/States";
 
 export default function UploadPage() {
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ export default function UploadPage() {
         </p>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorMessage message={error} />}
 
       <button type="submit" className="button" disabled={!file || uploading}>
         {uploading ? "Scanning..." : "Upload and scan"}

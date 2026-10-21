@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { listScans } from "../lib/api";
 import { formatBytes, formatDate } from "../lib/format";
+import { EmptyState, ErrorMessage, Loading } from "../components/ui/States";
 import type { ScanReport, SeverityLevel } from "../types";
 
 /** Colored badge for the scan status. */
@@ -51,19 +52,19 @@ export default function ScansPage() {
   }, []);
 
   if (loading) {
-    return <p className="muted">Loading scans...</p>;
+    return <Loading label="Loading scans..." />;
   }
 
   if (error) {
-    return <p className="error">{error}</p>;
+    return <ErrorMessage message={error} />;
   }
 
   if (scans.length === 0) {
     return (
-      <div className="empty">
+      <EmptyState>
         <p>No scans yet.</p>
         <Link to="/scans/upload">Upload a file to get started</Link>
-      </div>
+      </EmptyState>
     );
   }
 

@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 /// Status of a file scan request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ScanStatus {
     /// The scan has been requested/queued but not started.
@@ -23,6 +24,7 @@ pub enum ScanStatus {
 
 /// Cryptographic and locality-sensitive hashes of a scanned file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FileHashes {
     /// MD5 hash (32 hex characters).
     pub md5: String,
@@ -38,6 +40,7 @@ pub struct FileHashes {
 
 /// Detailed information about a matched YARA rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct YaraMatch {
     /// Name of the matched rule.
     pub rule_name: String,
@@ -51,6 +54,7 @@ pub struct YaraMatch {
 
 /// Section metadata from a parsed PE or ELF binary.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct BinarySection {
     /// Name of the section (e.g. `.text`, `.data`).
     pub name: String,
@@ -64,6 +68,7 @@ pub struct BinarySection {
 
 /// Metadata extracted from executable formats (PE/ELF/Mach-O).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct BinaryMetadata {
     /// Executable format description (e.g., "PE", "ELF", "Mach-O").
     pub format: String,
@@ -83,6 +88,7 @@ pub struct BinaryMetadata {
 
 /// Metadata extracted from PDF documents.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct PdfMetadata {
     /// PDF specification version.
     pub version: String,
@@ -98,6 +104,7 @@ pub struct PdfMetadata {
 
 /// Individual file information inside a ZIP archive.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ZipMemberInfo {
     /// Path of the file inside the ZIP archive.
     pub path: String,
@@ -109,6 +116,7 @@ pub struct ZipMemberInfo {
 
 /// Metadata extracted from ZIP archives.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ZipMetadata {
     /// Total number of files inside the archive.
     pub file_count: usize,
@@ -120,6 +128,7 @@ pub struct ZipMetadata {
 
 /// Metadata extracted from image files.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ImageMetadata {
     /// Width of the image in pixels.
     pub width: u32,
@@ -131,6 +140,7 @@ pub struct ImageMetadata {
 
 /// Format-specific metadata union wrapper.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum FormatMetadata {
     /// Executable structure (PE, ELF, Mach-O).
@@ -147,6 +157,7 @@ pub enum FormatMetadata {
 
 /// Static analysis metadata extracted from a file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FileMetadata {
     /// Detected MIME type (e.g., "application/x-dosexec", "application/pdf").
     pub mime_type: String,
@@ -156,6 +167,7 @@ pub struct FileMetadata {
 
 /// Category of a suspicious string found in a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum StringCategory {
     /// HTTP, HTTPS or FTP URL.
@@ -174,6 +186,7 @@ pub enum StringCategory {
 
 /// A printable string extracted from a file and flagged as interesting.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SuspiciousString {
     /// Why the string was flagged.
     pub category: StringCategory,
@@ -183,6 +196,7 @@ pub struct SuspiciousString {
 
 /// Overall threat level assessment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum SeverityLevel {
     Clean,
@@ -194,6 +208,7 @@ pub enum SeverityLevel {
 
 /// Dynamic scan severity assessment score and details.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScanSeverity {
     /// Severity score between 0 (clean) and 100 (critical malware).
     pub score: u32,
@@ -205,6 +220,7 @@ pub struct ScanSeverity {
 
 /// Complete scan report returned by the analysis engine and persisted to database.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScanReport {
     /// Unique identifier for this scan.
     pub id: Uuid,

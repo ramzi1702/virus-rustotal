@@ -3,22 +3,14 @@
 //! Provides the entry point for running the Axum REST API web server, connecting
 //! to the database pool, setting up route handlers, and initializing tracing.
 
-mod api_types;
-mod app;
-mod config;
-mod db;
-mod error;
-mod routes;
-mod state;
-
 use axum::extract::DefaultBodyLimit;
 use dotenvy::dotenv;
 use std::{env, net::SocketAddr};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::app::app;
-use crate::db::db;
-use crate::{config::Config, state::AppState};
+use vt_api::app::app;
+use vt_api::db::db;
+use vt_api::{config::Config, state::AppState};
 
 use vt_core::yara_scan::YaraScanner;
 use vt_core::yara_scan::load_yara_rules;

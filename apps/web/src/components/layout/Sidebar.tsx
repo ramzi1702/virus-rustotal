@@ -12,7 +12,10 @@ export default function Sidebar({ open }: { open: boolean }) {
 
   return (
     <aside className={`sidebar ${open ? "sidebar--open" : ""}`}>
-      <div className="brand">🛡️ Virus Rustotal</div>
+      <div className="brand">
+        <img src="/favicon.svg" alt="" width="26" height="26" />
+        Virus RusTotal
+      </div>
       <nav aria-label="Main navigation">
         {links.map(({ to, label, active }) => (
           <NavLink

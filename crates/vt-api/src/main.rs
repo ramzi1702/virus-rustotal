@@ -11,6 +11,8 @@ mod db;
 mod error;
 mod routes;
 mod state;
+#[cfg(test)]
+mod tests;
 
 use axum::extract::DefaultBodyLimit;
 use dotenvy::dotenv;

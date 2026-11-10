@@ -1,4 +1,4 @@
-.PHONY: vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test audit deny
+.PHONY: vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny
 vt-desktop:
 	bun run --cwd apps/desktop tauri dev
 vt-web:
@@ -23,6 +23,13 @@ clippy:
 
 test:
 	cargo nextest run --workspace
+
+# vt-api tests that need Postgres: starts the compose `db` service, then runs the
+# ignored tests. #[sqlx::test] creates (and drops) a throwaway database per test.
+test-db:
+	docker compose up -d --wait db
+	DATABASE_URL="$$(grep '^DATABASE_URL=' .env.development | cut -d= -f2-)" \
+		cargo nextest run -p vt-api --run-ignored all
 
 audit:
 	cargo audit

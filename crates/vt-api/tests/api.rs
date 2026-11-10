@@ -74,7 +74,10 @@ async fn send_raw(app: &Router, req: Request<Body>) -> (StatusCode, Vec<u8>) {
 /// Envoie la requête et renvoie (statut, corps JSON ou `Null`).
 async fn send(app: &Router, req: Request<Body>) -> (StatusCode, Value) {
     let (status, bytes) = send_raw(app, req).await;
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 /// Upload qui doit réussir ; renvoie le rapport JSON.
@@ -158,7 +161,10 @@ async fn upload_too_large_file_returns_413(pool: PgPool) {
     let (status, body) = send(&app, upload_request("file", "big.bin", &big)).await;
 
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
-    assert_eq!(body["error"], "uploaded file exceeds the maximum allowed size");
+    assert_eq!(
+        body["error"],
+        "uploaded file exceeds the maximum allowed size"
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]

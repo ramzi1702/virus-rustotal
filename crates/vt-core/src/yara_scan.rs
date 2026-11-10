@@ -53,9 +53,9 @@ impl YaraScanner {
                 let sub_path = entry.path();
                 if sub_path.is_dir() {
                     Self::add_rules_from_dir_recursive(compiler, &sub_path)?;
-                } 
-                else if let Some(ext) = sub_path.extension() 
-                && (ext == "yar" || ext == "yara") {
+                } else if let Some(ext) = sub_path.extension()
+                    && (ext == "yar" || ext == "yara")
+                {
                     let content = fs::read_to_string(&sub_path)?;
                     compiler.add_source(content.as_str()).map_err(|e| {
                         Error::Yara(format!("Compile error in {:?}: {:?}", sub_path, e))
@@ -237,7 +237,11 @@ mod tests {
             "rule Deep { strings: $d = \"DEEP\" condition: $d }",
         )
         .unwrap();
-        fs::write(dir.path().join("readme.txt"), "rule NotARule { condition: true }").unwrap();
+        fs::write(
+            dir.path().join("readme.txt"),
+            "rule NotARule { condition: true }",
+        )
+        .unwrap();
 
         let scanner = YaraScanner::from_directory(dir.path()).unwrap();
         let matches = scanner.scan_buffer(b"DEEP").unwrap();

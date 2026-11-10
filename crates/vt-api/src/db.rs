@@ -13,4 +13,3 @@ pub async fn db() -> PgPool {
         .expect("Migrations failed");
     pool
 }
-

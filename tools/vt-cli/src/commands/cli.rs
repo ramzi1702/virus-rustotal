@@ -1,5 +1,5 @@
-use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
+use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
 pub enum OutputFormat {
@@ -8,7 +8,7 @@ pub enum OutputFormat {
 }
 
 #[derive(Parser)]
-#[command(name = "MyCli", about = "Manages files containing malware")]
+#[command(name = "vt-cli", about = "Manages files containing malware")]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Commands>,

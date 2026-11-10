@@ -20,3 +20,6 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
+
+# Standalone legacy tool: lockfile is not tracked
+tools/vt-cli/Cargo.lock

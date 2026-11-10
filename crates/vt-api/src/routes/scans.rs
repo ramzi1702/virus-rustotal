@@ -158,10 +158,10 @@ pub async fn upload_file(
     .fetch_one(&state.db)
     .await
     .map_err(|e| {
-        if let sqlx::Error::Database(db_err) = &e {
-            if db_err.is_unique_violation() {
-                return ApiError::Conflict;
-            }
+        if let sqlx::Error::Database(db_err) = &e
+            && db_err.is_unique_violation()
+        {
+            return ApiError::Conflict;
         }
         ApiError::Database(e)
     })?;

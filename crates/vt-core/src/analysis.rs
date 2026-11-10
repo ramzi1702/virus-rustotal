@@ -11,8 +11,8 @@ use uuid::Uuid;
 use crate::hashing::calculate_file_hashes;
 use crate::metadata::extract_file_metadata;
 use crate::models::{
-    FileHashes, FileMetadata, FormatMetadata, ScanReport, ScanSeverity, ScanStatus,
-    SeverityLevel, StringCategory, SuspiciousString, YaraMatch,
+    FileHashes, FileMetadata, FormatMetadata, ScanReport, ScanSeverity, ScanStatus, SeverityLevel,
+    StringCategory, SuspiciousString, YaraMatch,
 };
 use crate::strings::extract_suspicious_strings;
 use crate::yara_scan::YaraScanner;
@@ -29,7 +29,8 @@ pub fn calculate_severity(
 
     // 1. YARA Rule Matches
     for m in yara_matches {
-        let rule_sev = m.metadata
+        let rule_sev = m
+            .metadata
             .get("severity")
             .and_then(|v| v.as_str())
             .unwrap_or("medium")
@@ -43,7 +44,10 @@ pub fn calculate_severity(
             _ => 50,
         };
         score += weight;
-        details.push(format!("Matched YARA rule '{}' (severity: {})", m.rule_name, rule_sev));
+        details.push(format!(
+            "Matched YARA rule '{}' (severity: {})",
+            m.rule_name, rule_sev
+        ));
     }
 
     // 2. Binary Section High Entropy Analysis (PE / ELF / Mach-O)
@@ -60,8 +64,9 @@ pub fn calculate_severity(
     }
 
     // 3. PDF Document Encryption Analysis
-    if let FormatMetadata::Pdf(pdf) = &metadata.format 
-    && pdf.is_encrypted {
+    if let FormatMetadata::Pdf(pdf) = &metadata.format
+        && pdf.is_encrypted
+    {
         score += 10;
         details.push("PDF document is password-encrypted".to_string());
     }
@@ -77,7 +82,10 @@ pub fn calculate_severity(
                 || lower_path.ends_with(".scr")
             {
                 score += 20;
-                details.push(format!("ZIP archive contains executable/script: '{}'", file.path));
+                details.push(format!(
+                    "ZIP archive contains executable/script: '{}'",
+                    file.path
+                ));
             }
         }
     }
@@ -97,7 +105,9 @@ pub fn calculate_severity(
         .count();
     if network_count >= 1 {
         score += 10;
-        details.push(format!("Contains {network_count} network indicator(s) (URL/IP)"));
+        details.push(format!(
+            "Contains {network_count} network indicator(s) (URL/IP)"
+        ));
     }
 
     // Clamp score to 100 max
@@ -113,7 +123,11 @@ pub fn calculate_severity(
         _ => SeverityLevel::Critical,
     };
 
-    ScanSeverity { score, level, details }
+    ScanSeverity {
+        score,
+        level,
+        details,
+    }
 }
 
 /// Orchestrates complete static analysis on a target file path.
@@ -196,8 +210,8 @@ pub fn analyse_file(path: &PathBuf, yara_scanner: &YaraScanner) -> ScanReport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
     use crate::models::{BinaryMetadata, BinarySection, ZipMemberInfo, ZipMetadata};
+    use serde_json::json;
 
     #[test]
     fn test_calculate_severity_clean() {

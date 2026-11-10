@@ -5,7 +5,7 @@ pub fn print_human_report(report: &ScanReport) {
     println!("Size:    {} bytes", report.file_size);
     println!("Status:  {:?}", report.status);
     println!("MIME:    {}", report.metadata.mime_type);
-    
+
     if let Some(sev) = &report.severity {
         println!();
         println!("Severity: [{:?}] Score: {}/100", sev.level, sev.score);

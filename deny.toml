@@ -70,9 +70,8 @@ feature-depth = 1
 # A list of advisory IDs to ignore. Note that ignored advisories will still
 # output a note when they are encountered.
 ignore = [
-    { id = "RUSTSEC-2023-0071", reason = "Pulled transitively by yara-x 1.17.0 through rsa 0.9.10. No safe upgrade is currently available. We do not use RSA key operations directly; to be re-evaluated before production use." },
-    { id = "RUSTSEC-2025-0141", reason = "Pulled transitively by yara-x through bincode 2.0.1. No safe upgrade is currently available. Accepted temporarily for the educational POC." },
-    { id = "RUSTSEC-2024-0436", reason = "Pulled transitively by Leptos/image through paste 1.0.15. No safe upgrade is currently available. Accepted temporarily for the educational POC." },
+    { id = "RUSTSEC-2025-0141", reason = "bincode 2.0.1 is unmaintained; pulled transitively by yara-x 1.23. No replacement upstream yet. Not a vulnerability." },
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error 1.0.4 is unmaintained; pulled by Tauri 2 -> gtk-rs 0.18 (GTK3 bindings), desktop app only. Goes away with Tauri 3 / GTK4. Not a vulnerability." },
 ]
 
 # If this is true, then cargo deny will use the git executable to fetch advisory database.

@@ -1,15 +1,15 @@
 [advisories]
 ignore = [
-    # RUSTSEC-2023-0071
+    # RUSTSEC-2026-0459 (libsqlite3-sys)
     #
-    # rsa 0.9.10 is pulled transitively by yara-x 1.17.0.
-    # cargo audit reports no fixed upgrade at the moment.
-    #
-    # Decision:
-    # - Keep yara-x because YARA scanning is a core feature of the project.
-    # - Re-evaluate this advisory before implementing production-like YARA scanning.
-    # - Remove this ignore as soon as yara-x or rsa provides a fixed upgrade path.
-    "RUSTSEC-2023-0071",
+    # False positive: libsqlite3-sys is never compiled (`cargo tree -i libsqlite3-sys`
+    # prints nothing). vt-api only enables sqlx's `postgres` feature, but sqlx-macros-core
+    # lists every optional driver, so the crate still appears in Cargo.lock, which is
+    # what cargo-audit scans. cargo-deny (feature-aware) does not report it.
+    "RUSTSEC-2026-0459",
 ]
 
+# Remaining "unmaintained" notices are upstream-only, with no replacement available:
+# - bincode (via yara-x)
+# - proc-macro-error (via Tauri -> GTK3, desktop app only)
 informational_warnings = ["unmaintained"]

@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:18
+    container_name: virustotal_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
+    ports:
+      # Pour `make vt-api` en local. Bind sur 127.0.0.1 : pas exposé au réseau.
+      - "127.0.0.1:9002:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    container_name: vt-api
+    image: virus-rustotal/vt-api:4.0.0
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      APP_ENV: production
+      RUST_APP_HOST: 0.0.0.0
+      # Construit depuis .env : les identifiants ne sont écrits qu'à un seul endroit
+      DATABASE_URL: postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@db:5432/${DATABASE_NAME}
+    ports:
+      - "9001:9001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    container_name: vt-web
+    image: virus-rustotal/vt-web:4.0.0
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:9001}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  pg_data:

@@ -10,8 +10,16 @@ dist/
 # Vim
 *.swp
 
-# project 
+
+# .env
 .env
+.env.production
+
+# project
+*.swp
 *.db
 *.sqlite
 *.sqlite3
+
+# Standalone legacy tool: lockfile is not tracked
+tools/vt-cli/Cargo.lock

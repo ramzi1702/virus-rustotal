@@ -1,0 +1,334 @@
+/* src/styles/global.css */
+/*
+ * Palette: "Rust" is about corrosion, so the accent is verdigris (copper patina)
+ * instead of the usual rust orange. Severity colours stay classic (green -> red)
+ * so a verdict reads at a glance.
+ */
+:root {
+  --ink: #14213d;          /* sidebar, headings */
+  --ink-soft: #2b3a5c;
+  --bg: #f2f4f3;
+  --surface: #ffffff;
+  --text: #1b2333;
+  --muted: #5b6577;
+  --border: #dde2e0;
+  --accent: #2e7d6b;       /* verdigris */
+  --accent-soft: #e2f1ec;
+
+  --clean: #2e7d4f;
+  --low: #6b7686;
+  --medium: #b7791f;
+  --high: #d0531f;
+  --critical: #c62f2f;
+
+  --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --sidebar-w: 232px;
+  --radius: 6px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #0d1526;
+    --ink-soft: #1d2a45;
+    --bg: #121a2b;
+    --surface: #18223a;
+    --text: #e6eaf2;
+    --muted: #9aa6bb;
+    --border: #27334f;
+    --accent: #5fc2a8;
+    --accent-soft: #1b3a37;
+
+    --clean: #5cc48a;
+    --low: #8f9bb0;
+    --medium: #e3a94b;
+    --high: #f0814f;
+    --critical: #f06a6a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a { color: var(--accent); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--ink);
+  color: #fff;
+  padding: 1.25rem 0.9rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  flex-shrink: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  padding: 0 0.4rem;
+  margin-bottom: 2rem;
+}
+.brand svg { flex-shrink: 0; }
+.sidebar nav { display: flex; flex-direction: column; gap: 0.15rem; }
+.nav-link {
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius);
+  color: #b8c2d6;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.nav-link:hover { background: var(--ink-soft); color: #fff; }
+.nav-link--active {
+  background: var(--ink-soft);
+  color: #fff;
+  font-weight: 700;
+  border-left-color: #5fc2a8;
+}
+
+/* Main area */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.75rem 2rem 0.5rem;
+}
+.header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.content { padding: 1rem 2rem 2rem; max-width: 1100px; width: 100%; }
+
+.burger {
+  display: none;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 1.2rem;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+.backdrop { display: none; }
+
+/* Mobile */
+@media (max-width: 768px) {
+  .burger { display: block; }
+  .sidebar {
+    position: fixed;
+    z-index: 20;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .sidebar--open { transform: translateX(0); }
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 10;
+  }
+  .header { padding: 1rem 1rem 0.25rem; }
+  .header h1 { font-size: 1.4rem; }
+  .content { padding: 0.75rem 1rem 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
+}
+
+/* Shared helpers */
+.muted { color: var(--muted); }
+.error {
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 8%, var(--surface));
+  border-left: 3px solid var(--critical);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin: 0;
+}
+.empty {
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+.empty p { margin: 0 0 0.5rem; color: var(--text); font-size: 1.1rem; }
+.empty a { display: inline-block; font-weight: 700; }
+
+/* Scans table */
+.table-wrapper { overflow-x: auto; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table th {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+}
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+
+/* File name: first column */
+.table td:first-child a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.table td:first-child a:hover { color: var(--accent); text-decoration: underline; }
+
+/* Size and date columns are data: monospace keeps the digits aligned */
+.table td:nth-child(5),
+.table td:nth-child(6) {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.table td:nth-child(2) { color: var(--muted); }
+
+/* The verdict on the edge of each row: one glance tells which files are dangerous */
+.table tbody td:first-child { box-shadow: inset 4px 0 transparent; }
+.table tbody tr:has(.badge--severity-clean) td:first-child { box-shadow: inset 4px 0 var(--clean); }
+.table tbody tr:has(.badge--severity-low) td:first-child { box-shadow: inset 4px 0 var(--low); }
+.table tbody tr:has(.badge--severity-medium) td:first-child { box-shadow: inset 4px 0 var(--medium); }
+.table tbody tr:has(.badge--severity-high) td:first-child { box-shadow: inset 4px 0 var(--high); }
+.table tbody tr:has(.badge--severity-critical) td:first-child { box-shadow: inset 4px 0 var(--critical); }
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+/* Status is secondary: plain text with a coloured dot */
+.badge[class*="badge--status-"] {
+  padding: 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+.badge[class*="badge--status-"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  margin-right: 0.45rem;
+  vertical-align: 0.05em;
+  background: currentColor;
+}
+.badge--status-completed::before { color: var(--clean); }
+.badge--status-processing::before { color: var(--medium); }
+.badge--status-pending::before { color: var(--low); }
+.badge--status-failed { color: var(--critical) !important; }
+
+/* Severity is the verdict: filled and loud */
+.badge--severity-clean { background: color-mix(in srgb, var(--clean) 14%, transparent); color: var(--clean); }
+.badge--severity-low { background: color-mix(in srgb, var(--low) 16%, transparent); color: var(--low); }
+.badge--severity-medium { background: color-mix(in srgb, var(--medium) 16%, transparent); color: var(--medium); }
+.badge--severity-high { background: var(--high); color: #fff; }
+.badge--severity-critical { background: var(--critical); color: #fff; }
+
+/* Upload form */
+.upload { display: flex; flex-direction: column; gap: 1rem; max-width: 560px; }
+.upload > p:first-child { margin: 0; }
+
+/* The native file input, styled as a large drop area (it already accepts drag and drop) */
+.upload input[type="file"] {
+  width: 100%;
+  padding: 2.75rem 1.5rem;
+  background: var(--surface);
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: var(--radius);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.upload input[type="file"]:hover,
+.upload input[type="file"]:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.upload input[type="file"]::file-selector-button {
+  margin-right: 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.upload p strong { color: var(--text); }
+
+.button {
+  align-self: flex-start;
+  padding: 0.65rem 1.25rem;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, #000); }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (prefers-color-scheme: dark) {
+  .button { color: var(--ink); }
+}
+
+code { font-family: var(--mono); font-size: 0.9em; }
+
+/* On phones, keep only file, severity and size so the verdict stays visible */
+@media (max-width: 600px) {
+  .table th:nth-child(2), .table td:nth-child(2),
+  .table th:nth-child(3), .table td:nth-child(3),
+  .table th:nth-child(6), .table td:nth-child(6) { display: none; }
+  .table th, .table td { padding: 0.7rem 0.75rem; }
+}

@@ -1,8 +1,9 @@
 //! Shared application state, injected into every handler via `State<AppState>`.
+use sqlx::PgPool;
 use std::sync::Arc;
-use vt_core::yara_scan::YaraScanner;
 
 use crate::config::Config;
+use vt_core::yara_scan::YaraScanner;
 
 #[derive(Clone)]
 pub struct AppState(Arc<InnerState>);
@@ -10,13 +11,15 @@ pub struct AppState(Arc<InnerState>);
 pub struct InnerState {
     pub config: Config,
     pub yara_scanner: Arc<YaraScanner>,
+    pub db: PgPool,
 }
 
 impl AppState {
-    pub fn new(config: Config, yara_scanner: YaraScanner) -> Self {
+    pub fn new(config: Config, yara_scanner: YaraScanner, db: PgPool) -> Self {
         Self(Arc::new(InnerState {
             config,
             yara_scanner: Arc::new(yara_scanner),
+            db,
         }))
     }
 }

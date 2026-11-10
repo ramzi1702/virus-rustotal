@@ -1,6 +1,10 @@
-.PHONY: ci ci-fast ci-full fmt check clippy test audit deny
-
-ci: ci-fast
+.PHONY: vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny
+vt-desktop:
+	bun run --cwd apps/desktop tauri dev
+vt-web:
+	bun run --cwd apps/web dev
+vt-api:
+	cargo watch -x "run -p vt-api"
 
 ci-fast:
 	./scripts/ci-fast.sh
@@ -15,10 +19,17 @@ check:
 	cargo check --workspace --all-targets
 
 clippy:
-	cargo clippy --workspace --all-targets
+	cargo clippy --workspace --all-targets -- -D warnings
 
 test:
 	cargo nextest run --workspace
+
+# vt-api tests that need Postgres: starts the compose `db` service, then runs the
+# ignored tests. #[sqlx::test] creates (and drops) a throwaway database per test.
+test-db:
+	docker compose up -d --wait db
+	DATABASE_URL="$$(grep '^DATABASE_URL=' .env.development | cut -d= -f2-)" \
+		cargo nextest run -p vt-api --run-ignored all
 
 audit:
 	cargo audit

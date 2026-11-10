@@ -1,0 +1,25 @@
+# Artefacts et dépendances
+target/
+**/target/
+**/node_modules/
+**/dist/
+apps/desktop/src-tauri/gen/
+*.swp
+# Git et éditeurs
+.git/
+.idea/
+.vscode/
+
+# Secrets : injectés au runtime par compose, jamais copiés dans l'image
+.env
+.env.*
+
+# Inutile pour l'image de l'API
+# (apps/desktop/src-tauri doit rester : c'est un membre du workspace Cargo)
+apps/web/
+tools/
+tests/
+scripts/
+*.md
+Dockerfile
+compose.yml

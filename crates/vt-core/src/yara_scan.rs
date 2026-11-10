@@ -53,9 +53,9 @@ impl YaraScanner {
                 let sub_path = entry.path();
                 if sub_path.is_dir() {
                     Self::add_rules_from_dir_recursive(compiler, &sub_path)?;
-                } 
-                else if let Some(ext) = sub_path.extension() 
-                && (ext == "yar" || ext == "yara") {
+                } else if let Some(ext) = sub_path.extension()
+                    && (ext == "yar" || ext == "yara")
+                {
                     let content = fs::read_to_string(&sub_path)?;
                     compiler.add_source(content.as_str()).map_err(|e| {
                         Error::Yara(format!("Compile error in {:?}: {:?}", sub_path, e))
@@ -188,5 +188,94 @@ mod tests {
         );
         assert_eq!(metadata["severity"], "critical");
         assert_eq!(metadata["is_test"], true);
+    }
+
+    #[test]
+    fn test_yara_namespace_and_tags() {
+        let rule_source = r#"
+            rule Tagged : trojan dropper {
+                strings:
+                    $a = "MARKER"
+                condition:
+                    $a
+            }
+        "#;
+        let scanner = YaraScanner::from_source(rule_source).unwrap();
+        let matches = scanner.scan_buffer(b"xx MARKER xx").unwrap();
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].tags, vec!["trojan", "dropper"]);
+        // Rules compiled from a plain source land in the default namespace.
+        assert_eq!(matches[0].namespace.as_deref(), Some("default"));
+    }
+
+    #[test]
+    fn test_yara_multiple_rules_match_independently() {
+        let rule_source = r#"
+            rule A { strings: $a = "AAA" condition: $a }
+            rule B { strings: $b = "BBB" condition: $b }
+        "#;
+        let scanner = YaraScanner::from_source(rule_source).unwrap();
+
+        let only_a = scanner.scan_buffer(b"...AAA...").unwrap();
+        assert_eq!(only_a.len(), 1);
+        assert_eq!(only_a[0].rule_name, "A");
+
+        let both = scanner.scan_buffer(b"AAA BBB").unwrap();
+        let mut names: Vec<_> = both.iter().map(|m| m.rule_name.as_str()).collect();
+        names.sort();
+        assert_eq!(names, vec!["A", "B"]);
+    }
+
+    #[test]
+    fn test_from_directory_recurses_and_ignores_other_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir.path().join("sub");
+        fs::create_dir(&nested).unwrap();
+        fs::write(
+            nested.join("deep.yara"),
+            "rule Deep { strings: $d = \"DEEP\" condition: $d }",
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("readme.txt"),
+            "rule NotARule { condition: true }",
+        )
+        .unwrap();
+
+        let scanner = YaraScanner::from_directory(dir.path()).unwrap();
+        let matches = scanner.scan_buffer(b"DEEP").unwrap();
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].rule_name, "Deep");
+    }
+
+    #[test]
+    fn test_from_directory_reports_broken_rule_file() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("bad.yar"), "rule Broken { condition: }").unwrap();
+
+        let err = match YaraScanner::from_directory(dir.path()) {
+            Ok(_) => panic!("broken rule file must not compile"),
+            Err(e) => e,
+        };
+        assert!(matches!(err, Error::Yara(_)));
+        assert!(err.to_string().contains("bad.yar"));
+    }
+
+    #[test]
+    fn test_load_yara_rules_concatenates_yar_files() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("one.yar"), "rule One { condition: true }").unwrap();
+        fs::write(dir.path().join("two.yar"), "rule Two { condition: false }").unwrap();
+        fs::write(dir.path().join("skip.txt"), "rule Skip { condition: true }").unwrap();
+
+        let combined = load_yara_rules(dir.path().to_str().unwrap());
+
+        assert!(combined.contains("rule One"));
+        assert!(combined.contains("rule Two"));
+        assert!(!combined.contains("rule Skip"));
+        // The combined source must itself compile.
+        assert!(YaraScanner::from_source(&combined).is_ok());
     }
 }

@@ -1,45 +1,50 @@
-# vt-api (Axum API Server Backend)
+# vt-api — REST API
 
-`vt-api` is the asynchronous HTTP backend server for the project, built using the `axum` web framework. It handles client connections, stores scanner results in a SQLite database, validates users, and provides Swagger UI/OpenAPI documentation.
+Axum HTTP server. It receives uploads, runs the `vt-core` analysis and stores reports in PostgreSQL through SQLx.
+The SQL migrations in `../../migrations` are embedded in the binary and applied at startup.
 
----
-
-## Key Features
-
-1. **REST API endpoints**: Provides JSON endpoints for file uploads, scan scheduling, and fetching reports.
-2. **Database Integration**: Powered by `sqlx` and `sqlite` for efficient database management. Includes SQL database migrations.
-3. **Authentication**: Implements JSON Web Tokens (JWT) for secure user sessions, with passwords hashed using `argon2`.
-4. **OpenAPI / Swagger UI**: Automatically generates API reference schemas and hosts an interactive Swagger playground at `/swagger-ui/` using `utoipa`.
-5. **Middleware**: Built with `tower` and `tower-http` to support CORS, structured log tracing, load limits, timeouts, and compression.
-
----
-
-## Code Layout
-
-- **`config.rs`**: System configurations, loading settings from environment variables and `.env` files via `config` and `dotenvy`.
-- **`db.rs`**: Database pool setup, SQLite connection management, and SQLx migration trigger.
-- **`error.rs`**: Centralized HTTP error response generator using `thiserror` to map library/database errors to custom status codes.
-- **`state.rs`**: Axum shared application state, wrapping database connection pools and scanner resources.
-- **`routes/`**: Route definitions divided by module:
-  - `health.rs`: Lightweight `/health` check.
-  - `scans.rs`: Uploading target files, running analysis, saving to DB, and retrieving results.
-  - `users.rs`: User signup and session authorization.
-
----
-
-## Running the Server
-
-To start the API server locally:
+## Run
 
 ```bash
-# Set environment configuration
-copy .env.example .env   # On Windows (cmd)
-cp .env.example .env     # On Linux/macOS
-
-# Start the server (default listens on 127.0.0.1:3000)
-cargo run -p vt-api
+# From the repository root
+docker compose up -d --wait db   # PostgreSQL on 127.0.0.1:9002
+make vt-api                      # cargo watch; listens on http://127.0.0.1:9001
 ```
 
-Once running, you can access:
-- **API Status**: `http://127.0.0.1:3000/health`
-- **Interactive Swagger UI**: `http://127.0.0.1:3000/swagger-ui/`
+The configuration comes from `.env.development`, or `.env.<APP_ENV>`, falling back to `.env`.
+The main README lists all the environment variables.
+
+## Endpoints
+
+| Method | Route | Description |
+|---|---|---|
+| `GET` | `/health` | Returns `200 Server UP` |
+| `POST` | `/scans/upload` | Multipart upload, field `file`. Returns `201` with the report. Errors: `400` missing/empty file, `413` above `MAX_UPLOAD_BYTES` |
+| `GET` | `/scans?limit=&offset=` | Newest first. `limit` defaults to 100 and is clamped to 1–500. `204` if there are no scans |
+| `GET` | `/scans/{id}` | One report, `404` if unknown |
+| `DELETE` | `/scans/{id}` | `204`, or `404` if unknown |
+| `GET` | `/scans/{id}/correlations?min_score=` | Similar completed scans (default `min_score` 30) |
+
+Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.
+
+## Code layout
+
+| File | Role |
+|---|---|
+| `main.rs` | Loads env, logging (`RUST_LOG`), compiles the YARA rules, starts the server with graceful shutdown |
+| `app.rs` | Router |
+| `routes/` | `health.rs`, `scans.rs` (handlers) |
+| `api_types/scans.rs` | `ScanRow` (database row) ↔ `ScanReport` conversions |
+| `config.rs` | `MAX_UPLOAD_BYTES`, `YARA_RULES_PATH` |
+| `cors.rs` | CORS layer from `CORS_ALLOWED_ORIGINS` (panics on an invalid origin at startup) |
+| `db.rs` | Connection pool and migrations |
+| `error.rs` | `ApiError` → HTTP status mapping |
+| `state.rs` | Shared state: config, YARA scanner, pool |
+| `tests.rs` | HTTP tests through the real router |
+
+## Tests
+
+```bash
+cargo nextest run -p vt-api   # tests without a database
+make test-db                  # also the PostgreSQL tests (#[sqlx::test], one throwaway DB per test)
+```

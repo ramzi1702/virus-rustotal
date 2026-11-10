@@ -1,32 +1,41 @@
-# React + TypeScript + Vite
+# Web app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript single-page app, built with Vite and Bun. It talks to `vt-api` over HTTP.
 
-Currently, two official plugins are available:
+## Pages
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Route | Page |
+|---|---|
+| `/` | Redirects to `/scans` |
+| `/scans` | List of scans |
+| `/scans/upload` | Upload a file and scan it |
+| `/scans/:id` | Report details |
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+bun install
+bun run dev      # http://localhost:5173 (or `make vt-web` from the repository root)
+bun run lint     # oxlint
+bun run build    # type-check (tsc) + production build in dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The API URL comes from `VITE_API_URL` (see `.env.development`, default `http://localhost:9001`).
+Vite bakes it into the bundle at **build time**.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `src/router.tsx` | Routes |
+| `src/pages/` | One component per page |
+| `src/components/layout/` | App shell (sidebar, header) |
+| `src/components/ui/` | Shared loading, error and empty states |
+| `src/lib/api.ts` | API client (`fetch`) |
+| `src/types/` | Types matching the API JSON |
+
+## Docker
+
+`Dockerfile` builds the app with Bun and serves `dist/` with unprivileged nginx on port 8080 (`nginx.conf`).
+nginx handles SPA fallback, caching of hashed assets and security headers.
+Build it through the root `compose.yml`.

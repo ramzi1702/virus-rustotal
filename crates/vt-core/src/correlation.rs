@@ -16,6 +16,7 @@ pub const DEFAULT_MIN_SCORE: u32 = 30;
 
 /// Result of comparing two scan reports.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Correlation {
     /// Id of the report the target was compared against.
     pub other_id: Uuid,

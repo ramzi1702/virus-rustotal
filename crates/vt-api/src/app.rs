@@ -12,6 +12,8 @@ use crate::routes::{
 };
 use crate::state::AppState;
 
+use crate::cors::cors_layer_from_env;
+
 pub fn app(state: AppState) -> Router {
     let home_routes = Router::new().route("/health", get(health_check));
 
@@ -26,4 +28,5 @@ pub fn app(state: AppState) -> Router {
         .with_state(state)
         // VR-53 : Swagger UI sur /swagger-ui/, spec sur /api-docs/openapi.json
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
+        .layer(cors_layer_from_env())
 }

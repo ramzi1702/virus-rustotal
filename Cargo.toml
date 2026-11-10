@@ -3,17 +3,16 @@ resolver = "2"
 members = [
     "crates/vt-core",
     "crates/vt-api",
-    "crates/vt-cli",
     "apps/desktop/src-tauri",
 ]
+# Legacy tool kept for reference (local scans before vt-api existed).
+# Standalone package: not built, linted or tested by the workspace CI.
+exclude = ["tools/vt-cli"]
 
-default-members = [
-    "crates/vt-api",
-    "crates/vt-cli",
-]
+default-members = ["crates/vt-api"]
 
 [workspace.package]
-version = "3.0.0"
+version = "4.0.0"
 edition = "2024"
 authors = ["Group 13"]
 license = "MIT"

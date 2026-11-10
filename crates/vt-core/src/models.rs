@@ -34,7 +34,7 @@ pub struct FileHashes {
     pub sha256: String,
     /// BLAKE3 hash (64 hex characters).
     pub blake3: String,
-    /// Trend Micro Locality Sensitive Hash (TLSH) for fuzzy comparison.
+    /// Trend Micro Locality Sensitive Hash (TLSH). Reserved: not computed yet, always `None`.
     pub tlsh: Option<String>,
 }
 

@@ -1,129 +1,165 @@
-# VirusTotal-like Rust Project
+# Virus RusTotal
 
-A high-performance, modular, Rust-based malware analysis and file scanning platform. This repository implements a fully featured, workspace-organized clone of VirusTotal-like services, featuring multi-engine analysis, cryptographic and fuzzy hashing, PE/ELF executable parsing, and both desktop (egui) and web (Leptos) frontends.
+A self-hosted malware analysis platform inspired by VirusTotal, written in Rust.
+Upload a file and get a static analysis report: hashes, YARA signature matches, binary/document
+metadata, suspicious strings, a 0–100 threat score, and correlations with previously scanned files.
+
+ESGI annual project — Group 13 · Version **4.0.0** · MIT licence
 
 ---
 
-## Workspace Architecture
-
-The project is structured as a Cargo workspace, separating the core scanning logic, the backend services, the command-line client, and the graphical interfaces:
+## Architecture
 
 ```mermaid
 graph TD
-    subgraph Clients ["Client Layer"]
-        Desktop["Desktop App (apps/vt-desktop)"]
-        Web["Web App (apps/vt-web)"]
-        CLI["Command-Line Interface (crates/vt-cli)"]
+    subgraph Clients
+        Web["Web app (apps/web)<br/>React 19 · Vite · nginx"]
+        Desktop["Desktop app (apps/desktop)<br/>Tauri 2 shell around the web app"]
     end
 
-    subgraph Backend ["Services Layer"]
-        API["Axum API Server (crates/vt-api)"]
-        DB[(SQLite Database)]
+    subgraph Backend
+        API["REST API (crates/vt-api)<br/>Axum · SQLx"]
+        DB[("PostgreSQL 18")]
     end
 
-    subgraph Core ["Engine Layer"]
-        Engine["Core Scanner Engine (crates/vt-core)"]
-    end
+    Core["Analysis engine (crates/vt-core)<br/>yara-x · goblin · lopdf · zip · image"]
 
-    %% Communications
-    Desktop -->|HTTP / JSON| API
     Web -->|HTTP / JSON| API
-    API <-->|SQLx / Migrations| DB
-    API -->|API Calls| Engine
-    CLI -->|Library Calls| Engine
+    Desktop -->|HTTP / JSON| API
+    API -->|SQLx + migrations| DB
+    API -->|library calls| Core
 ```
 
-### Component Details
+| Component | Description |
+|---|---|
+| [`crates/vt-core`](crates/vt-core) | Analysis library: hashing, YARA-X scanning, PE/ELF/Mach-O/PDF/ZIP/image metadata, suspicious strings, severity scoring, correlation, PDF CDR. |
+| [`crates/vt-api`](crates/vt-api) | Axum REST API. Stores reports in PostgreSQL, applies migrations at startup. |
+| [`apps/web`](apps/web) | React + TypeScript single-page app (Bun, Vite), served by nginx in Docker. |
+| [`apps/desktop`](apps/desktop) | Tauri 2 desktop app that loads the web app in a native window. |
+| [`tools/vt-cli`](tools/vt-cli) | *Legacy.* Command-line scanner used before the API existed. Standalone, outside the workspace and CI. |
+| `migrations/` | SQL migrations (embedded in vt-api, applied on startup). |
+| `yara-rules/` | YARA rules loaded by the API (`*.yar` / `*.yara`). |
+| `tests/sample-files/` | Test samples (EICAR test file, PE, ELF, PDF, ZIP, PNG). |
 
-- **`crates/vt-core`**: The scanning engine. It handles cryptographic hashing, fuzzy hashing (TLSH), YARA signature scanning, PE/ELF binary analysis via Goblin/Object, PDF parsing, archive extraction, and image metadata parsing.
-- **`crates/vt-api`**: An asynchronous Axum-based HTTP REST API server. Features SQLite database integration using SQLx, user registration/login, JWT authentication, and OpenAPI documentation with Swagger UI via Utoipa.
-- **`crates/vt-cli`**: A CLI client powered by `clap` to scan local files and folders. It provides real-time progress indicators using `indicatif` and prints structured JSON scan results.
-- **`apps/vt-desktop`**: A native desktop application written using `egui` and `eframe`. Communicates asynchronously with the backend API using `reqwest` and `poll-promise`.
-- **`apps/vt-web`**: A responsive Leptos-based web application compiled to WebAssembly (CSR), utilizing `gloo-net` for fetch operations.
+## What a scan reports
+
+- **Hashes:** MD5, SHA-1, SHA-256, BLAKE3.
+- **Signatures:** matches from the [YARA-X](https://virustotal.github.io/yara-x/) engine, with each rule's metadata.
+- **Format metadata:**
+  - PE/ELF/Mach-O: architecture, entry point, compile time, sections with entropy, imports and exports.
+  - PDF: version, page count, title, author, encryption.
+  - ZIP: member list and sizes.
+  - Images: dimensions and colour type, read from the header without decoding pixels.
+- **Suspicious strings:** URLs, IPv4 addresses, e-mails, registry keys, file paths, well-known malware API/tool names.
+- **Severity:** a 0–100 score and a level (`clean`, `low`, `medium`, `high`, `critical`), with the reasons behind it. The score combines YARA hits, high-entropy sections, encrypted PDFs, executables inside archives and suspicious strings.
+- **Correlations:** similarity (0–100) with other scans, based on identical hashes, shared YARA rules, shared strings, format and size.
+
+`vt-core` also contains a PDF **CDR** (Content Disarm & Reconstruction) proof of concept. It removes JavaScript, auto-run actions, program launches, embedded files and rich media. The API does not expose it yet.
 
 ---
 
-## Core Scanner Capabilities
+## Quick start (Docker)
 
-The engine (`vt-core`) integrates multiple scanning and static analysis capabilities:
+Requirements: Docker with Compose v2.
 
-1. **Cryptographic Hashing**: Computes MD5, SHA-1, SHA-256, and BLAKE3 hashes.
-2. **Fuzzy Hashing**: Uses Trend Micro Locality Sensitive Hash (TLSH) to detect similar files.
-3. **Executable Parsing**: Analyzes PE (Windows), ELF (Linux), and Mach-O (macOS) binaries using `goblin` and `object` to extract headers, sections, and symbols.
-4. **Signature Scanning**: Runs signature rules on files using the modern `yara-x` engine.
-5. **Document & Archive Analysis**: Parses PDF structure (`lopdf`), extracts metadata from ZIP archives (`zip`), and extracts info from image files (`image`).
+```bash
+cp .env.example .env                        # Postgres credentials (change the password)
+cp .env.production.example .env.production  # API settings
+docker compose up -d --build --wait
+```
+
+| Service | URL | Container |
+|---|---|---|
+| Web app | http://localhost:8080 | `vt-web` |
+| API | http://localhost:9001 (`/health`) | `vt-api` |
+| PostgreSQL | `127.0.0.1:9002` (local only) | `virustotal_db` |
+
+All three containers have health checks. The web container starts only once the API is healthy.
+Try it with the harmless EICAR test file:
+
+```bash
+curl -F file=@tests/sample-files/eicar.com http://localhost:9001/scans/upload
+```
+
+> `VITE_API_URL` (default `http://localhost:9001`) is baked into the web app **at build time**.
+> If the API is reachable at another address, set it in `.env` and rebuild (`docker compose build web`).
 
 ---
 
-## Prerequisites & Setup
+## Local development
 
-Ensure you have the following system dependencies installed before building the project:
+### Requirements
+- **Rust** (stable, edition 2024), plus `cmake`, `clang`, `pkg-config` and `protobuf-compiler` to build YARA-X.
+- **Bun** for the web and desktop apps.
+- **Docker** for PostgreSQL.
+- Desktop app only: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (WebKitGTK on Linux).
+- Dev tools: `cargo install --locked cargo-nextest cargo-audit cargo-deny cargo-watch`
 
-### System Requirements (Windows/Linux/macOS)
-- **Rust**: Version 1.75+ or newer (supports Rust 2024 edition).
-- **SQLite**: Runtime library required by SQLx.
-- **Build Tools**: `cmake`, `clang`, `pkg-config`, `openssl`, and `protobuf-compiler` are needed to compile dependencies like YARA-X.
+### Run
 
-### Installing Global Developer Tools
-We utilize Cargo-based code quality tools. Install them globally:
 ```bash
-# Security & license checks
-cargo install --locked cargo-deny
-# Vulnerability auditing
-cargo install --locked cargo-audit
-# Parallel test runner
-cargo install --locked cargo-nextest
-```
----
-
-## Development Workflow
-
-Run checks and components from the workspace root:
-
-### Code Quality & Validation
-```bash
-# Format check
-cargo fmt --all -- --check
-
-# Workspace-wide compilation check
-cargo check --workspace --all-targets
-
-# Linter verification
-cargo clippy --workspace --all-targets
-
-# Run unit and integration tests
-cargo test --workspace
+docker compose up -d --wait db   # PostgreSQL on 127.0.0.1:9002
+make vt-api                      # API on http://127.0.0.1:9001 (auto-reload, reads .env.development)
+make vt-web                      # Web app on http://localhost:5173
+make vt-desktop                  # Desktop app (starts the web dev server itself)
 ```
 
-### Running Components
-```bash
-# 1. Start the Backend API (default port: 3000)
-cargo run -p vt-api
+### Configuration
 
-# 2. Run CLI scanner
-cargo run -p vt-cli -- --help
+The API reads `.env.<APP_ENV>` (default `APP_ENV=development`, so `.env.development`), falling back to `.env`.
+In Docker, compose provides the variables.
 
-# 3. Launch the Egui Desktop application
-cargo run -p vt-desktop
-```
+| Variable | Default | Description |
+|---|---|---|
+| `DATABASE_URL` | — (required) | PostgreSQL connection string |
+| `RUST_APP_PORT` | — (required) | API port |
+| `RUST_APP_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` in Docker) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,tauri://localhost,http://tauri.localhost` | Comma-separated allowed origins |
+| `MAX_UPLOAD_BYTES` | `33554432` (32 MiB) | Maximum upload size |
+| `YARA_RULES_PATH` | `./yara-rules` | Directory of YARA rules |
+| `RUST_LOG` | `vt_api=debug` | Log filter ([syntax](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html)) |
+| `VITE_API_URL` | `http://localhost:9001` | API URL used by the web app (build time) |
 
 ---
 
-## Local CI/CD Workflow
+## REST API
 
-Bitbucket Pipelines configurations are defined in `bitbucket-pipelines.yml`, but remote execution is currently disabled to conserve build minutes. Instead, identical validation checks can be executed locally before committing or pushing code.
+| Method | Route | Description | Responses |
+|---|---|---|---|
+| `GET` | `/health` | Liveness check | `200` |
+| `POST` | `/scans/upload` | Scan a file (multipart, field `file`) | `201` report, `400` missing/empty file, `413` too large |
+| `GET` | `/scans?limit=&offset=` | List scans, newest first (`limit` default 100, max 500) | `200` array, `204` if none |
+| `GET` | `/scans/{id}` | Get one report | `200`, `404` |
+| `DELETE` | `/scans/{id}` | Delete a report | `204`, `404` |
+| `GET` | `/scans/{id}/correlations?min_score=` | Similar scans (default `min_score` 30) | `200` array, `404` |
 
-### Available Makefile Commands
+The uploaded file name is reduced to a safe base name: any path in it is discarded.
 
-The project provides a `Makefile` with two main validation gates:
+---
+
+## Quality checks
 
 ```bash
-# Fast check (runs cargo fmt, cargo check, clippy, and unit tests)
-make ci-fast 
-
-# Full quality gates (runs fast checks, cargo nextest, cargo audit, and cargo deny checks)
-make ci-full
+make ci-fast   # rustfmt check, cargo check, clippy (warnings = errors), tests
+make ci-full   # ci-fast + cargo audit + cargo deny + web lint (warnings = errors) and build
+make test-db   # vt-api tests that need PostgreSQL (starts the compose db service)
 ```
 
-- `ci-fast`: Recommended after local commits to verify basic sanity.
-- `ci-full`: Recommended before submitting a pull request to verify comprehensive quality gates.
+Run `make ci-fast` after committing and `make ci-full` before opening a pull request.
+Other targets: `fmt` (formats code), `check`, `clippy`, `test`, `audit`, `deny`.
+
+`bitbucket-pipelines.yml` runs a **lightweight** check on pull requests: rustfmt, cargo-deny and the web lint/build.
+It compiles no Rust, to fit the build-minute quota, so clippy and the tests run locally only.
+
+Accepted advisories are documented in [`.cargo/audit.toml`](.cargo/audit.toml) and [`deny.toml`](deny.toml).
+
+---
+
+## Roadmap
+
+- User accounts and authentication (the `users` table exists, no endpoints yet).
+- OpenAPI / Swagger documentation.
+- TLSH fuzzy hashing (the `tlsh` field is reserved and always `null` for now).
+- Exposing PDF CDR through the API.
+
+See [CHANGELOG.md](CHANGELOG.md) for the release history.

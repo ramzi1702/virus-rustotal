@@ -29,21 +29,49 @@ pub struct UploadForm {
     pub file: Vec<u8>,
 }
 
-/// Liste l'historique des scans, du plus récent au plus ancien.
+/// Default number of scans returned by `GET /scans` when `limit` is not given.
+pub const DEFAULT_LIST_LIMIT: i64 = 100;
+/// Upper bound for `limit`, so one request cannot load the whole table.
+pub const MAX_LIST_LIMIT: i64 = 500;
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ListParams {
+    /// Number of scans to return (1..=500). Defaults to 100.
+    pub limit: Option<i64>,
+    /// Number of scans to skip, for pagination. Defaults to 0.
+    pub offset: Option<i64>,
+}
+
+/// Liste l'historique des scans, du plus récent au plus ancien (paginé).
 #[utoipa::path(
     get,
     path = "/scans",
     tag = "scans",
+    params(ListParams),
     responses(
         (status = 200, description = "Historique des scans", body = Vec<ScanReport>),
         (status = 204, description = "Aucun scan enregistré"),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
     )
 )]
-pub async fn list_scans(State(state): State<AppState>) -> Result<Response, ApiError> {
-    let rows = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans ORDER BY created_at DESC")
-        .fetch_all(&state.db)
-        .await?;
+pub async fn list_scans(
+    State(state): State<AppState>,
+    Query(params): Query<ListParams>,
+) -> Result<Response, ApiError> {
+    let limit = params
+        .limit
+        .unwrap_or(DEFAULT_LIST_LIMIT)
+        .clamp(1, MAX_LIST_LIMIT);
+    let offset = params.offset.unwrap_or(0).max(0);
+
+    let rows = sqlx::query_as::<_, ScanRow>(
+        "SELECT * FROM scans ORDER BY created_at DESC LIMIT $1 OFFSET $2",
+    )
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(&state.db)
+    .await?;
 
     if rows.is_empty() {
         return Ok(StatusCode::NO_CONTENT.into_response());
@@ -132,6 +160,28 @@ pub async fn get_scan_correlations(
     Ok(Json(find_similar(&target, &candidates, min_score)))
 }
 
+/// Max length kept from a client file name (`scans.file_name` is `VARCHAR(255)`).
+const MAX_FILE_NAME_CHARS: usize = 200;
+
+/// Reduces a client-supplied file name to a safe base name.
+///
+/// The name is joined to a temp directory, so it must never contain a path:
+/// `Path::join` with `/etc/x` replaces the base, and `../` escapes it.
+/// Both `/` and `\` are treated as separators (Windows clients), and only the last
+/// component is kept. `.`, `..`, empty names and control characters are rejected.
+fn safe_file_name(raw: &str) -> String {
+    let base = raw.rsplit(['/', '\\']).next().unwrap_or_default();
+    let cleaned: String = base
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_FILE_NAME_CHARS)
+        .collect();
+    match cleaned.trim() {
+        "" | "." | ".." => "unnamed".to_string(),
+        _ => cleaned,
+    }
+}
+
 /// Envoie un fichier, l'analyse immédiatement et enregistre le rapport.
 #[utoipa::path(
     post,
@@ -153,7 +203,7 @@ pub async fn upload_file(
     let mut found: Option<(String, axum::body::Bytes)> = None;
     while let Some(field) = multipart.next_field().await? {
         if field.name() == Some("file") {
-            let original_name = field.file_name().unwrap_or("unnamed").to_string();
+            let original_name = safe_file_name(field.file_name().unwrap_or_default());
             let data = field.bytes().await?;
             found = Some((original_name, data));
             break;
@@ -222,10 +272,10 @@ pub async fn upload_file(
     .fetch_one(&state.db)
     .await
     .map_err(|e| {
-        if let sqlx::Error::Database(db_err) = &e {
-            if db_err.is_unique_violation() {
-                return ApiError::Conflict;
-            }
+        if let sqlx::Error::Database(db_err) = &e
+            && db_err.is_unique_violation()
+        {
+            return ApiError::Conflict;
         }
         ApiError::Database(e)
     })?;
@@ -259,5 +309,33 @@ pub async fn delete_scan(
         Err(ApiError::NotFound)
     } else {
         Ok(StatusCode::NO_CONTENT)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_file_name;
+
+    #[test]
+    fn keeps_plain_names() {
+        assert_eq!(safe_file_name("report.pdf"), "report.pdf");
+        assert_eq!(safe_file_name("my file (1).exe"), "my file (1).exe");
+    }
+
+    #[test]
+    fn strips_paths_and_traversal() {
+        assert_eq!(safe_file_name("/etc/passwd"), "passwd");
+        assert_eq!(safe_file_name("../../home/vt/.bashrc"), ".bashrc");
+        assert_eq!(safe_file_name(r"C:\Users\x\evil.dll"), "evil.dll");
+        assert_eq!(safe_file_name(".."), "unnamed");
+        assert_eq!(safe_file_name("a/.."), "unnamed");
+        assert_eq!(safe_file_name("dir/"), "unnamed");
+        assert_eq!(safe_file_name(""), "unnamed");
+    }
+
+    #[test]
+    fn removes_control_chars_and_truncates() {
+        assert_eq!(safe_file_name("a\nb\0c.txt"), "abc.txt");
+        assert_eq!(safe_file_name(&"x".repeat(1000)).chars().count(), 200);
     }
 }

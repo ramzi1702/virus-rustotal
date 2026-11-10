@@ -4,16 +4,16 @@
 //! from the console.
 
 mod commands;
-use std::fs;
 use clap::Parser;
+use std::fs;
 
 use vt_core::yara_scan::YaraScanner;
 
+use crate::commands::analysis::run_analysis;
 use crate::commands::cli::Cli;
 use crate::commands::cli::Commands;
 use crate::commands::cli::OutputFormat;
 use crate::commands::output_format::print_human_report;
-use crate::commands::analysis::run_analysis;
 
 fn main() {
     let cli = Cli::parse().validate_or_exit();

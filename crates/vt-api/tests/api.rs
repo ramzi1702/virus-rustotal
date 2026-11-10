@@ -4,6 +4,7 @@
 //! `#[sqlx::test]` avec les migrations du dossier `migrations/`, puis supprimée.
 //! Il faut donc que `DATABASE_URL` pointe vers un serveur PostgreSQL 18
 //! (par exemple celui de `docker compose up db`).
+//! Ils sont marqués `#[ignore]` : lancez-les avec `make test-db`.
 //!
 //! L'application est appelée directement via `tower::ServiceExt::oneshot`,
 //! sans ouvrir de port réseau.
@@ -86,6 +87,7 @@ async fn upload(app: &Router, filename: &str, content: &[u8]) -> Value {
 // ---------- /health ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn health_returns_server_up(pool: PgPool) {
     let app = test_app(pool);
     let (status, body) = send_raw(&app, get("/health")).await;
@@ -97,6 +99,7 @@ async fn health_returns_server_up(pool: PgPool) {
 // ---------- POST /scans/upload ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn upload_returns_completed_report(pool: PgPool) {
     let app = test_app(pool);
     let report = upload(&app, "hello.txt", b"hello world").await;
@@ -113,6 +116,7 @@ async fn upload_returns_completed_report(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn upload_eicar_is_detected_by_yara(pool: PgPool) {
     let app = test_app(pool);
     let report = upload(&app, "eicar.com", EICAR).await;
@@ -127,6 +131,7 @@ async fn upload_eicar_is_detected_by_yara(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn upload_without_file_field_returns_400(pool: PgPool) {
     let app = test_app(pool);
     let (status, body) = send(&app, upload_request("other", "a.txt", b"data")).await;
@@ -136,6 +141,7 @@ async fn upload_without_file_field_returns_400(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn upload_empty_file_returns_400(pool: PgPool) {
     let app = test_app(pool);
     let (status, body) = send(&app, upload_request("file", "empty.bin", b"")).await;
@@ -145,6 +151,7 @@ async fn upload_empty_file_returns_400(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn upload_too_large_file_returns_413(pool: PgPool) {
     let app = test_app(pool);
     let big = vec![b'A'; TEST_MAX_UPLOAD + 1];
@@ -155,6 +162,7 @@ async fn upload_too_large_file_returns_413(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn upload_without_multipart_returns_client_error(pool: PgPool) {
     let app = test_app(pool);
     let req = Request::post("/scans/upload")
@@ -169,6 +177,7 @@ async fn upload_without_multipart_returns_client_error(pool: PgPool) {
 // ---------- GET /scans ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn list_scans_empty_returns_204(pool: PgPool) {
     let app = test_app(pool);
     let (status, _) = send_raw(&app, get("/scans")).await;
@@ -177,6 +186,7 @@ async fn list_scans_empty_returns_204(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn list_scans_returns_all_uploads(pool: PgPool) {
     let app = test_app(pool);
     upload(&app, "a.txt", b"first file").await;
@@ -198,6 +208,7 @@ async fn list_scans_returns_all_uploads(pool: PgPool) {
 // ---------- GET /scans/{id} ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn get_scan_returns_stored_report(pool: PgPool) {
     let app = test_app(pool);
     let uploaded = upload(&app, "eicar.com", EICAR).await;
@@ -213,6 +224,7 @@ async fn get_scan_returns_stored_report(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn get_unknown_scan_returns_404(pool: PgPool) {
     let app = test_app(pool);
     let (status, body) = send(&app, get(&format!("/scans/{}", Uuid::new_v4()))).await;
@@ -222,6 +234,7 @@ async fn get_unknown_scan_returns_404(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn get_scan_with_invalid_id_returns_400(pool: PgPool) {
     let app = test_app(pool);
     let (status, _) = send_raw(&app, get("/scans/not-a-uuid")).await;
@@ -232,6 +245,7 @@ async fn get_scan_with_invalid_id_returns_400(pool: PgPool) {
 // ---------- DELETE /scans/{id} ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn delete_scan_removes_it(pool: PgPool) {
     let app = test_app(pool);
     let uploaded = upload(&app, "a.txt", b"to be deleted").await;
@@ -250,6 +264,7 @@ async fn delete_scan_removes_it(pool: PgPool) {
 // ---------- GET /scans/{id}/correlations ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn identical_files_are_correlated(pool: PgPool) {
     let app = test_app(pool);
     let first = upload(&app, "eicar-1.com", EICAR).await;
@@ -269,6 +284,7 @@ async fn identical_files_are_correlated(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn correlations_of_unknown_scan_returns_404(pool: PgPool) {
     let app = test_app(pool);
     let uri = format!("/scans/{}/correlations", Uuid::new_v4());
@@ -280,6 +296,7 @@ async fn correlations_of_unknown_scan_returns_404(pool: PgPool) {
 // ---------- OpenAPI / Swagger (VR-53) ----------
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn openapi_spec_documents_every_route(pool: PgPool) {
     let app = test_app(pool);
     let (status, spec) = send(&app, get("/api-docs/openapi.json")).await;
@@ -311,6 +328,7 @@ async fn openapi_spec_documents_every_route(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
 async fn swagger_ui_is_served(pool: PgPool) {
     let app = test_app(pool);
     let (status, _) = send_raw(&app, get("/swagger-ui/")).await;

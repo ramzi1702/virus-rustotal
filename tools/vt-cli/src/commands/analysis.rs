@@ -7,9 +7,7 @@ use vt_core::yara_scan::YaraScanner;
 pub fn run_analysis(files: &[PathBuf], yara_scanner: &YaraScanner) -> Vec<ScanReport> {
     let reports = files
         .iter()
-        .map(|path| {
-            analyse_file(path, yara_scanner)
-        })
+        .map(|path| analyse_file(path, yara_scanner))
         .collect();
     println!("All files analysed");
     reports

@@ -40,21 +40,25 @@ impl Cli {
                             std::process::exit(1);
                         }
                         if !f.is_file() {
-                            eprintln!("Error: '{}' is not a file (did you mean --dir?)",f.display());
+                            eprintln!(
+                                "Error: '{}' is not a file (did you mean --dir?)",
+                                f.display()
+                            );
                             std::process::exit(1);
                         }
                     }
                     files.clone()
-                } 
-
-                else if let Some(dir) = &args.dir {
+                } else if let Some(dir) = &args.dir {
                     // Validate that the path is actually a directory
                     if !dir.exists() {
                         eprintln!("Error: Folder '{}' does not exist", dir.display());
                         std::process::exit(1);
                     }
                     if !dir.is_dir() {
-                        eprintln!("Error: '{}' is not a directory (did you mean --file?)",dir.display());
+                        eprintln!(
+                            "Error: '{}' is not a directory (did you mean --file?)",
+                            dir.display()
+                        );
                         std::process::exit(1);
                     }
                     // Collect all files inside the directory (non-recursive)
@@ -65,8 +69,7 @@ impl Cli {
                         .map(|entry| entry.path())
                         .filter(|path| path.is_file())
                         .collect()
-                } 
-                else {
+                } else {
                     vec![]
                 }
             }

@@ -21,6 +21,7 @@ services:
 
   app:
     container_name: vt-api
+    image: virus-rustotal/vt-api:4.0.0
     build: .
     restart: unless-stopped
     env_file:
@@ -38,6 +39,7 @@ services:
 
   web:
     container_name: vt-web
+    image: virus-rustotal/vt-web:4.0.0
     build:
       context: ./apps/web
       args:
@@ -46,6 +48,7 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 volumes:
   pg_data:

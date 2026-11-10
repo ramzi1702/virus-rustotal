@@ -15,7 +15,11 @@ apps/desktop/src-tauri/gen/
 .env.*
 
 # Inutile pour l'image de l'API
+# (apps/desktop/src-tauri doit rester : c'est un membre du workspace Cargo)
 apps/web/
-README.md
+tools/
+tests/
+scripts/
+*.md
 Dockerfile
 compose.yml

@@ -17,6 +17,12 @@ RUN bun run build
 # ---- Stage 2: serve ----
 # Variante nginx qui tourne sans root et écoute sur 8080
 FROM nginxinc/nginx-unprivileged:alpine
+LABEL org.opencontainers.image.title="vt-web" \
+      org.opencontainers.image.description="virus-rustotal web interface (React)" \
+      org.opencontainers.image.version="4.0.0" \
+      org.opencontainers.image.licenses="MIT"
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1:8080/ || exit 1

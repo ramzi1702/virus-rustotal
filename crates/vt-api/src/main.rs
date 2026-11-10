@@ -16,6 +16,7 @@ mod tests;
 
 use axum::extract::DefaultBodyLimit;
 use dotenvy::dotenv;
+use std::io::IsTerminal;
 use std::{
     env,
     net::{IpAddr, SocketAddr},
@@ -38,7 +39,8 @@ async fn main() {
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("vt_api=debug")),
         )
-        .with(tracing_subscriber::fmt::layer())
+        // Colours only in a terminal: keeps `docker logs` free of ANSI escape codes.
+        .with(tracing_subscriber::fmt::layer().with_ansi(std::io::stdout().is_terminal()))
         .init();
 
     let config = Config::from_env();

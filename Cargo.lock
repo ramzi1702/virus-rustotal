@@ -6396,7 +6396,7 @@ dependencies = [
 
 [[package]]
 name = "vt-api"
-version = "3.0.0"
+version = "4.0.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -6418,7 +6418,7 @@ dependencies = [
 
 [[package]]
 name = "vt-core"
-version = "3.0.0"
+version = "4.0.0"
 dependencies = [
  "blake3",
  "chrono",
@@ -6444,7 +6444,7 @@ dependencies = [
 
 [[package]]
 name = "vt-desktop"
-version = "3.0.0"
+version = "4.0.0"
 dependencies = [
  "log",
  "tauri",

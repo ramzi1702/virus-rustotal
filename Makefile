@@ -1,4 +1,4 @@
-.PHONY: ci ci-fast ci-full fmt check clippy test audit deny
+.PHONY: vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test audit deny
 vt-desktop:
 	bun run --cwd apps/desktop tauri dev
 vt-web:
@@ -19,7 +19,7 @@ check:
 	cargo check --workspace --all-targets
 
 clippy:
-	cargo clippy --workspace --all-targets
+	cargo clippy --workspace --all-targets -- -D warnings
 
 test:
 	cargo nextest run --workspace

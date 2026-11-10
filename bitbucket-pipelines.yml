@@ -1,0 +1,51 @@
+# Lightweight CI: runs on pull requests only (and manually), with no Rust compilation,
+# to stay within the Bitbucket build-minute quota. The previous pipeline compiled
+# cargo tools and the whole workspace (yara-x, wasmtime, Tauri) on every push and timed out.
+#
+# Heavy checks (clippy, tests, cargo audit) run locally: `make ci-full` before opening a PR.
+
+options:
+  max-time: 10
+
+definitions:
+  caches:
+    cargo-registry: /usr/local/cargo/registry
+    bun: $HOME/.bun/install/cache
+
+  steps:
+    - step: &rust-light
+        name: Rust format + dependency policy (no compilation)
+        image: rust:1-trixie
+        caches:
+          - cargo-registry
+        script:
+          - rustup component add rustfmt
+          - cargo fmt --all -- --check
+          # Prebuilt binary: compiling cargo-deny would take longer than the whole step.
+          - curl -sSfL https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C /usr/local/bin cargo-deny-0.20.2-x86_64-unknown-linux-musl/cargo-deny
+          # Vulnerabilities, licences, banned crates, sources (reads Cargo.lock + metadata only)
+          - cargo deny --locked check
+
+    - step: &web
+        name: Web app lint + build
+        image: oven/bun:1
+        caches:
+          - bun
+        script:
+          - cd apps/web
+          - bun install --frozen-lockfile
+          - bun run lint --deny-warnings
+          - bun run build
+
+pipelines:
+  pull-requests:
+    "**":
+      - parallel:
+          - step: *rust-light
+          - step: *web
+
+  custom:
+    ci-light:
+      - parallel:
+          - step: *rust-light
+          - step: *web

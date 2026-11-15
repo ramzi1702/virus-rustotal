@@ -7,7 +7,9 @@ body:
   content:
     - type: file
       key: file
-      src: fixtures/sample.txt
+      src:
+        - /home/master/ESGI/virus-rustotal/tests/sample-files/eicar.com
+      disabled: false
 scripts:
   - type: afterResponse
     code: |-

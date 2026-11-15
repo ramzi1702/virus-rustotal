@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/scans/upload"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src: fixtures/empty.txt
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 400', () => pm.response.to.have.status(400));
+      pm.test('Body is a JSON error', () => {
+          pm.expect(pm.response.json().error).to.eql('uploaded file is empty');
+      });
+    language: text/javascript
+order: 2000

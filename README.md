@@ -36,6 +36,7 @@ graph TD
 | [`crates/vt-api`](crates/vt-api) | Axum REST API. Stores reports in PostgreSQL, applies migrations at startup. |
 | [`apps/web`](apps/web) | React + TypeScript single-page app (Bun, Vite), served by nginx in Docker. |
 | [`apps/desktop`](apps/desktop) | Tauri 2 desktop app that loads the web app in a native window. |
+| [`tools/postman`](tools/postman) | Postman collection (all vt-api routes, with tests) and local environment. |
 | [`tools/vt-cli`](tools/vt-cli) | *Legacy.* Command-line scanner used before the API existed. Standalone, outside the workspace and CI. |
 | `migrations/` | SQL migrations (embedded in vt-api, applied on startup). |
 | `yara-rules/` | YARA rules loaded by the API (`*.yar` / `*.yara`). |
@@ -89,9 +90,12 @@ curl -F file=@tests/sample-files/eicar.com http://localhost:9001/scans/upload
 ## Local development
 
 ### Requirements
+
+On Debian/Ubuntu, `make setup` installs everything below except Docker (system packages via `sudo apt`, Rust, cargo tools, Bun, JS dependencies). `make docker-setup` installs Docker Engine and the Compose plugin.
+
 - **Rust** (stable, edition 2024), plus `cmake`, `clang`, `pkg-config` and `protobuf-compiler` to build YARA-X.
 - **Bun** for the web and desktop apps.
-- **Docker** for PostgreSQL.
+- **Docker** for PostgreSQL (`make docker-setup` on Debian/Ubuntu).
 - Desktop app only: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (WebKitGTK on Linux).
 - Dev tools: `cargo install --locked cargo-nextest cargo-audit cargo-deny cargo-watch`
 

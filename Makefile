@@ -1,4 +1,12 @@
-.PHONY: vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny
+.PHONY: setup docker-setup vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny
+# Install system packages, Rust toolchain + cargo tools, Bun and JS dependencies.
+setup:
+	./scripts/setup.sh
+
+# Install Docker Engine + Compose plugin (Debian/Ubuntu), needed for PostgreSQL.
+docker-setup:
+	./scripts/docker-setup.sh
+
 vt-desktop:
 	bun run --cwd apps/desktop tauri dev
 vt-web:

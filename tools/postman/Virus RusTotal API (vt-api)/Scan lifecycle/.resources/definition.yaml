@@ -1,0 +1,3 @@
+$kind: collection
+description: "Run in order: uploads a sample file, reads it back, then deletes it. The upload saves the new scan id in the `scanId` variable for the next requests."
+order: 2000

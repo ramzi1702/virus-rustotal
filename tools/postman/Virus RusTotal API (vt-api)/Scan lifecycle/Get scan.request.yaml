@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/scans/{{scanId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Report has the ScanReport shape', () => {
+          const r = pm.response.json();
+          pm.expect(r).to.include.keys('id', 'file_name', 'file_size', 'status', 'hashes', 'metadata', 'yara_matches', 'suspicious_strings', 'scanned_at');
+          pm.expect(r.hashes).to.include.keys('md5', 'sha1', 'sha256', 'blake3');
+          pm.expect(r.hashes.sha256).to.match(/^[0-9a-f]{64}$/);
+          pm.expect(r.yara_matches).to.be.an('array');
+          pm.expect(r.suspicious_strings).to.be.an('array');
+      });
+      pm.test('Returns the uploaded scan', () => {
+          pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('scanId'));
+      });
+    language: text/javascript
+order: 4000

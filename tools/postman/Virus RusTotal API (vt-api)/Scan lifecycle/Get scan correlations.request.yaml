@@ -1,0 +1,23 @@
+$kind: http-request
+description: "`min_score` (0-100) is optional; without it the default threshold from vt-core applies."
+url: "{{baseUrl}}/scans/{{scanId}}/correlations?min_score=0"
+method: GET
+queryParams:
+  min_score: "0"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Correlations are sorted, scored and exclude the scan itself', () => {
+          const list = pm.response.json();
+          pm.expect(list).to.be.an('array');
+          list.forEach(c => {
+              pm.expect(c).to.include.keys('other_id', 'score', 'reasons');
+              pm.expect(c.score).to.be.within(0, 100);
+              pm.expect(c.other_id).to.not.eql(pm.collectionVariables.get('scanId'));
+          });
+          const scores = list.map(c => c.score);
+          pm.expect(scores).to.eql([...scores].sort((a, b) => b - a));
+      });
+    language: text/javascript
+order: 5000

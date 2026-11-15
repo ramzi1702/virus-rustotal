@@ -1,0 +1,16 @@
+# Use this workspace to collaborate
+workspace:
+  id: 5017249e-4358-4bf0-8613-dec1cee21906
+
+localResources:
+  collections:
+    - ../tools/postman/vt-api.postman_collection.json
+    - ../tools/postman/Virus RusTotal API (vt-api)
+  environments:
+    - ../tools/postman/vt-api local.environment.yaml
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../tools/postman/Virus RusTotal API (vt-api): e29465c6-e970-5f09-8722-c768f496b8d6

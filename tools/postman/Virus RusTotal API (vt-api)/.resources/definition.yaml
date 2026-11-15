@@ -1,0 +1,5 @@
+$kind: collection
+description: Requests and tests for vt-api. See tools/postman/README.md.
+variables:
+  baseUrl: http://localhost:9001
+  scanId: ""

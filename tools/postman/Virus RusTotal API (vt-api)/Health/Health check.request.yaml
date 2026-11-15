@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/health"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body is "Server UP"', () => pm.expect(pm.response.text()).to.eql('Server UP'));
+    language: text/javascript
+order: 1000

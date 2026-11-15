@@ -1,0 +1,37 @@
+$kind: http-request
+description: "Multipart upload, field `file`. The file path is relative to Postman's working directory (Settings > General > Working directory): set it to `tools/postman`, or pick the file again in the Body tab."
+url: "{{baseUrl}}/scans/upload"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - /home/master/ESGI/virus-rustotal/tests/sample-files/eicar.com
+      disabled: false
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Report has the ScanReport shape', () => {
+          const r = pm.response.json();
+          pm.expect(r).to.include.keys('id', 'file_name', 'file_size', 'status', 'hashes', 'metadata', 'yara_matches', 'suspicious_strings', 'scanned_at');
+          pm.expect(r.hashes).to.include.keys('md5', 'sha1', 'sha256', 'blake3');
+          pm.expect(r.hashes.sha256).to.match(/^[0-9a-f]{64}$/);
+          pm.expect(r.yara_matches).to.be.an('array');
+          pm.expect(r.suspicious_strings).to.be.an('array');
+      });
+      pm.test('Scan completed for sample.txt', () => {
+          const r = pm.response.json();
+          pm.expect(r.status).to.eql('completed');
+          pm.expect(r.file_name).to.eql('sample.txt');
+          pm.expect(r.file_size).to.be.above(0);
+      });
+      pm.test('Suspicious strings include the sample URL', () => {
+          const values = pm.response.json().suspicious_strings.map(s => s.value);
+          pm.expect(values.join(' ')).to.include('example.com');
+      });
+      pm.collectionVariables.set('scanId', pm.response.json().id);
+    language: text/javascript
+order: 1000

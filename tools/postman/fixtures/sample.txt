@@ -1,0 +1,2 @@
+Harmless test file for the vt-api Postman collection.
+It contains a URL so the scan reports a suspicious string: http://malware.example.com/payload.exe

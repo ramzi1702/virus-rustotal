@@ -3,6 +3,8 @@
 # Run before opening a pull request. tools/vt-cli is excluded from the workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Bun's installer only updates ~/.bashrc: make it reachable from shells opened before setup.
+export PATH="$HOME/.bun/bin:$PATH"
 
 "$(dirname "$0")/ci-fast.sh"
 

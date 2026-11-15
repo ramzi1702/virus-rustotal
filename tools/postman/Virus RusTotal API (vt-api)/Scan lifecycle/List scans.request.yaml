@@ -1,0 +1,14 @@
+$kind: http-request
+description: Newest first. Returns 204 with no body when there are no scans.
+url: "{{baseUrl}}/scans"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Uploaded scan is listed', () => {
+          const ids = pm.response.json().map(r => r.id);
+          pm.expect(ids).to.include(pm.collectionVariables.get('scanId'));
+      });
+    language: text/javascript
+order: 2000

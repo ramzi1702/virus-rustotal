@@ -175,9 +175,10 @@ async fn upload_without_multipart_returns_client_error(pool: PgPool) {
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from("{}"))
         .unwrap();
-    let (status, _) = send_raw(&app, req).await;
+    let (status, body) = send(&app, req).await;
 
-    assert!(status.is_client_error(), "got {status}");
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body["error"].is_string(), "error body must be JSON: {body}");
 }
 
 // ---------- GET /scans ----------

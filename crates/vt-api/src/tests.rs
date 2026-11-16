@@ -100,6 +100,62 @@ async fn upload_too_large_is_rejected() {
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
 
+/// A body well over the route's `DefaultBodyLimit` fails while axum reads the multipart
+/// stream: it must still be a JSON 413, not a 400 "invalid multipart".
+#[tokio::test]
+async fn upload_over_body_limit_is_413() {
+    let req = multipart("file", "huge.bin", &vec![0u8; 2 * 1024 * 1024]);
+    let (status, body) = send(&router_without_db(), req).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(
+        json(&body)["error"],
+        "uploaded file exceeds the maximum allowed size"
+    );
+}
+
+#[tokio::test]
+async fn upload_too_large_returns_json_error() {
+    let req = multipart("file", "big.bin", &vec![0u8; 1024 * 1024 + 1]);
+    let (_, body) = send(&router_without_db(), req).await;
+    assert_eq!(
+        json(&body)["error"],
+        "uploaded file exceeds the maximum allowed size"
+    );
+}
+
+#[tokio::test]
+async fn upload_without_multipart_content_type_is_json_400() {
+    let req = Request::post("/scans/upload")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from("{}"))
+        .unwrap();
+    let (status, body) = send(&router_without_db(), req).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(
+        json(&body)["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid multipart request"),
+    );
+}
+
+#[tokio::test]
+async fn upload_truncated_multipart_is_400() {
+    let body = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.bin\"\r\n\r\npartial data, no closing boundary"
+    );
+    let req = Request::post("/scans/upload")
+        .header(
+            header::CONTENT_TYPE,
+            format!("multipart/form-data; boundary={BOUNDARY}"),
+        )
+        .body(Body::from(body))
+        .unwrap();
+    let (status, body) = send(&router_without_db(), req).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(json(&body)["error"].is_string());
+}
+
 #[tokio::test]
 async fn invalid_scan_id_is_rejected() {
     let (status, _) = send(&router_without_db(), get("/scans/not-a-uuid")).await;
@@ -175,6 +231,38 @@ async fn list_is_paginated(pool: PgPool) {
     // Out-of-range values are clamped, not rejected.
     assert_eq!(page("/scans?limit=0").await, 1);
     assert_eq!(page("/scans?offset=-5").await, 3);
+}
+
+/// The limit applies to the file, not the request: multipart framing must not push a
+/// file of exactly `max_upload_bytes` over the body limit.
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn upload_exactly_at_limit_is_accepted(pool: PgPool) {
+    let req = multipart("file", "limit.bin", &vec![b'A'; 1024 * 1024]);
+    let (status, body) = send(&router(pool), req).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(json(&body)["file_size"], 1024 * 1024);
+}
+
+/// Other form fields before `file` are skipped, not treated as a missing file.
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn upload_skips_fields_before_file(pool: PgPool) {
+    let body = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nhello\r\n\
+         --{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\n\r\ncontent\r\n\
+         --{BOUNDARY}--\r\n"
+    );
+    let req = Request::post("/scans/upload")
+        .header(
+            header::CONTENT_TYPE,
+            format!("multipart/form-data; boundary={BOUNDARY}"),
+        )
+        .body(Body::from(body))
+        .unwrap();
+    let (status, body) = send(&router(pool), req).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(json(&body)["file_name"], "a.txt");
 }
 
 #[sqlx::test(migrations = "../../migrations")]

@@ -1,7 +1,7 @@
 // src/lib/api.ts
 // Small wrapper around fetch for talking to the vt-api backend.
 // Every call goes through request(), so error handling lives in one place.
-import type { ListScansResponse, UploadScanResponse } from "../types/api";
+import type { GetScanResponse, ListScansResponse, UploadScanResponse } from "../types/api";
 
 // Set at build time by Vite from VITE_API_URL. Falls back to the local API port.
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:9001";
@@ -50,6 +50,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T | undefin
 export async function listScans(): Promise<ListScansResponse> {
   const reports = await request<ListScansResponse>("/scans");
   return reports ?? [];
+}
+
+/** GET /scans/{id} - one scan report. Throws an ApiError with status 404 if it does not exist. */
+export async function getScan(id: string): Promise<GetScanResponse> {
+  const report = await request<GetScanResponse>(`/scans/${encodeURIComponent(id)}`);
+  return report as GetScanResponse;
 }
 
 /**

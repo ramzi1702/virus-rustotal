@@ -4,20 +4,9 @@ import { Link } from "react-router-dom";
 import { listScans } from "../lib/api";
 import { formatBytes, formatDate } from "../lib/format";
 import { EmptyState, ErrorMessage, Loading } from "../components/ui/States";
-import type { ScanReport, SeverityLevel } from "../types";
-
-/** Colored badge for the scan status. */
-function StatusBadge({ status }: { status: ScanReport["status"] }) {
-  return <span className={`badge badge--status-${status}`}>{status}</span>;
-}
-
-/** Colored badge for the severity level, or a dash when none was computed. */
-function SeverityBadge({ level }: { level: SeverityLevel | undefined }) {
-  if (!level) {
-    return <span className="muted">-</span>;
-  }
-  return <span className={`badge badge--severity-${level}`}>{level}</span>;
-}
+import { SeverityBadge } from "../components/ui/SeverityBadge";
+import { StatusBadge } from "../components/ui/StatusBadge";
+import type { ScanReport } from "../types";
 
 export default function ScansPage() {
   const [scans, setScans] = useState<ScanReport[]>([]);
@@ -92,7 +81,7 @@ export default function ScansPage() {
                 <StatusBadge status={scan.status} />
               </td>
               <td>
-                <SeverityBadge level={scan.severity?.level} />
+                <SeverityBadge status={scan.status} severity={scan.severity} />
               </td>
               <td>{formatBytes(scan.file_size)}</td>
               <td>{formatDate(scan.scanned_at)}</td>

@@ -19,7 +19,7 @@ The main README lists all the environment variables.
 | Method | Route | Description |
 |---|---|---|
 | `GET` | `/health` | Returns `200 Server UP` |
-| `POST` | `/scans/upload` | Multipart upload, field `file`. Returns `201` with the report. Errors: `400` missing/empty file, `413` above `MAX_UPLOAD_BYTES` |
+| `POST` | `/scans/upload` | Multipart upload, field `file`. Returns `201` with the report. The file is streamed to disk, not held in memory. Errors (JSON `{"error"}`): `400` missing/empty file or malformed multipart, `413` file above `MAX_UPLOAD_BYTES` |
 | `GET` | `/scans?limit=&offset=` | Newest first. `limit` defaults to 100 and is clamped to 1–500. `204` if there are no scans |
 | `GET` | `/scans/{id}` | One report, `404` if unknown |
 | `DELETE` | `/scans/{id}` | `204`, or `404` if unknown |

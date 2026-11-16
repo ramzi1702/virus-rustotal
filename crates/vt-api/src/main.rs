@@ -3,7 +3,6 @@
 //! Provides the entry point for running the Axum REST API web server, connecting
 //! to the database pool, setting up route handlers, and initializing tracing.
 
-use axum::extract::DefaultBodyLimit;
 use dotenvy::dotenv;
 use std::io::IsTerminal;
 use std::{
@@ -36,12 +35,11 @@ async fn main() {
     let rule_source = load_yara_rules(&config.yara_rules_path);
     let yara_scanner =
         YaraScanner::from_source(&rule_source).expect("failed to compile YARA rules");
-    let max_upload_bytes = config.max_upload_bytes;
 
     let db = db().await;
     let state = AppState::new(config, yara_scanner, db);
 
-    let app = app(state).layer(DefaultBodyLimit::max(max_upload_bytes));
+    let app = app(state);
 
     let host: IpAddr = env::var("RUST_APP_HOST")
         .unwrap_or_else(|_| "127.0.0.1".into())

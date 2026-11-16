@@ -1,7 +1,7 @@
 use crate::api_types::scans::ScanConversionError;
 use axum::{
     Json,
-    extract::multipart::MultipartError,
+    extract::multipart::{MultipartError, MultipartRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -26,6 +26,9 @@ pub enum ApiError {
     EmptyFile,
     #[error("failed to read multipart body: {0}")]
     Multipart(#[from] MultipartError),
+    /// The request is not a usable multipart body (missing/invalid `Content-Type`, no boundary).
+    #[error("invalid multipart request: {0}")]
+    InvalidMultipart(#[from] MultipartRejection),
     #[error("a scan with this identifier already exists")]
     Conflict,
     #[error("scan not found")]
@@ -44,7 +47,15 @@ impl IntoResponse for ApiError {
             ApiError::MissingFile => (StatusCode::BAD_REQUEST, self.to_string()),
             ApiError::FileTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, self.to_string()),
             ApiError::EmptyFile => (StatusCode::BAD_REQUEST, self.to_string()),
-            ApiError::Multipart(_) => (StatusCode::BAD_REQUEST, self.to_string()),
+            // axum reports the body limit (`DefaultBodyLimit`) as a multipart error with
+            // status 413: answer it like our own size check, not as a malformed body.
+            ApiError::Multipart(err) if err.status() == StatusCode::PAYLOAD_TOO_LARGE => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                ApiError::FileTooLarge.to_string(),
+            ),
+            ApiError::Multipart(_) | ApiError::InvalidMultipart(_) => {
+                (StatusCode::BAD_REQUEST, self.to_string())
+            }
             ApiError::Database(err) => {
                 tracing::error!(error = ?err, "database error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "database error".into())

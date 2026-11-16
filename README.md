@@ -119,7 +119,7 @@ In Docker, compose provides the variables.
 | `RUST_APP_PORT` | — (required) | API port |
 | `RUST_APP_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` in Docker) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,tauri://localhost,http://tauri.localhost` | Comma-separated allowed origins |
-| `MAX_UPLOAD_BYTES` | `33554432` (32 MiB) | Maximum upload size |
+| `MAX_UPLOAD_BYTES` | `33554432` (32 MiB) | Maximum uploaded file size, in bytes. Must be a positive integer; an invalid value stops the API at startup |
 | `YARA_RULES_PATH` | `./yara-rules` | Directory of YARA rules |
 | `RUST_LOG` | `vt_api=debug` | Log filter ([syntax](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html)) |
 | `VITE_API_URL` | `http://localhost:9001` | API URL used by the web app (build time) |

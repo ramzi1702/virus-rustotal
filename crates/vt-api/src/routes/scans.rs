@@ -2,13 +2,13 @@ use axum::{
     Json,
     extract::Path,
     extract::Query,
-    extract::{Multipart, State},
+    extract::{Multipart, State, multipart::MultipartRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
 use sqlx::PgPool;
-use std::io::Write;
+use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
@@ -190,39 +190,53 @@ fn safe_file_name(raw: &str) -> String {
     request_body(content = UploadForm, content_type = "multipart/form-data"),
     responses(
         (status = 201, description = "Fichier analysé, rapport créé", body = ScanReport),
-        (status = 400, description = "Champ `file` absent, fichier vide ou multipart invalide", body = ErrorResponse),
+        (status = 400, description = "Champ `file` absent, fichier vide, multipart invalide ou `Content-Type` incorrect", body = ErrorResponse),
         (status = 409, description = "Un scan avec cet identifiant existe déjà", body = ErrorResponse),
-        (status = 413, description = "Fichier trop volumineux", body = ErrorResponse),
+        (status = 413, description = "Fichier au-delà de `MAX_UPLOAD_BYTES`", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
     )
 )]
 pub async fn upload_file(
     State(state): State<AppState>,
-    mut multipart: Multipart,
+    multipart: Result<Multipart, MultipartRejection>,
 ) -> Result<(StatusCode, Json<ScanReport>), ApiError> {
-    let mut found: Option<(String, axum::body::Bytes)> = None;
-    while let Some(field) = multipart.next_field().await? {
-        if field.name() == Some("file") {
-            let original_name = safe_file_name(field.file_name().unwrap_or_default());
-            let data = field.bytes().await?;
-            found = Some((original_name, data));
-            break;
+    let mut multipart = multipart?;
+    let max_bytes = state.config.max_upload_bytes;
+
+    let mut field = loop {
+        match multipart.next_field().await? {
+            Some(field) if field.name() == Some("file") => break field,
+            Some(_) => continue,
+            None => return Err(ApiError::MissingFile),
         }
-    }
-    let (original_name, data) = found.ok_or(ApiError::MissingFile)?;
+    };
+    let original_name = safe_file_name(field.file_name().unwrap_or_default());
 
-    if data.is_empty() {
-        return Err(ApiError::EmptyFile);
-    }
-    if data.len() > state.config.max_upload_bytes {
-        return Err(ApiError::FileTooLarge);
-    }
-
+    // Stream the file to disk instead of buffering it in memory, and stop as soon as
+    // it goes over the limit. On any error `temp_dir` is dropped with the partial file.
     let temp_dir = tempfile::tempdir().map_err(|e| ApiError::Internal(e.into()))?;
     let temp_path = temp_dir.path().join(&original_name);
-    std::fs::File::create(&temp_path)
-        .and_then(|mut f| f.write_all(&data))
+    let mut file = tokio::fs::File::create(&temp_path)
+        .await
         .map_err(|e| ApiError::Internal(e.into()))?;
+    let mut written: usize = 0;
+    while let Some(chunk) = field.chunk().await? {
+        written = written.saturating_add(chunk.len());
+        if written > max_bytes {
+            return Err(ApiError::FileTooLarge);
+        }
+        file.write_all(&chunk)
+            .await
+            .map_err(|e| ApiError::Internal(e.into()))?;
+    }
+    file.flush()
+        .await
+        .map_err(|e| ApiError::Internal(e.into()))?;
+    drop(file);
+
+    if written == 0 {
+        return Err(ApiError::EmptyFile);
+    }
 
     let scanner = state.yara_scanner.clone();
     let report = tokio::task::spawn_blocking(move || {

@@ -1,7 +1,13 @@
 // src/lib/api.ts
 // Small wrapper around fetch for talking to the vt-api backend.
 // Every call goes through request(), so error handling lives in one place.
-import type { GetScanResponse, ListScansResponse, UploadScanResponse } from "../types/api";
+import type {
+  GetScanResponse,
+  ListScansQuery,
+  ListScansResponse,
+  ScanPage,
+  UploadScanResponse,
+} from "../types/api";
 
 // Set at build time by Vite from VITE_API_URL. Falls back to the local API port.
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:9001";
@@ -18,22 +24,16 @@ export class ApiError extends Error {
 }
 
 /**
- * Sends a request to the API and returns the parsed JSON body.
- *
- * A 204 (No Content) answer returns `undefined`: the backend uses it for
- * "nothing to send", for example when the scan list is empty.
+ * Sends a request to the API and returns the response, or throws an ApiError
+ * when the server cannot be reached or answers with an error status.
  */
-async function request<T>(path: string, init?: RequestInit): Promise<T | undefined> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, init);
   } catch {
     // fetch only rejects on a network-level failure (server down, CORS, ...).
     throw new ApiError(0, "Cannot reach the server. Is the API running?");
-  }
-
-  if (response.status === 204) {
-    return undefined;
   }
 
   if (!response.ok) {
@@ -43,13 +43,56 @@ async function request<T>(path: string, init?: RequestInit): Promise<T | undefin
     throw new ApiError(response.status, message);
   }
 
+  return response;
+}
+
+/**
+ * Sends a request to the API and returns the parsed JSON body.
+ *
+ * A 204 (No Content) answer returns `undefined`: the backend uses it for
+ * "nothing to send", for example when the scan list is empty.
+ */
+async function request<T>(path: string, init?: RequestInit): Promise<T | undefined> {
+  const response = await send(path, init);
+
+  if (response.status === 204) {
+    return undefined;
+  }
+
   return (await response.json()) as T;
 }
 
-/** GET /scans - all scan reports, newest first. Empty list when there are none. */
-export async function listScans(): Promise<ListScansResponse> {
-  const reports = await request<ListScansResponse>("/scans");
-  return reports ?? [];
+/** Builds the query string of GET /scans, leaving out the options that are not set. */
+function listQueryString(query: ListScansQuery): string {
+  const params = new URLSearchParams();
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.offset !== undefined) params.set("offset", String(query.offset));
+  if (query.sort) params.set("sort", query.sort);
+  if (query.order) params.set("order", query.order);
+  if (query.status) params.set("status", query.status);
+  if (query.severity) params.set("severity", query.severity);
+
+  const text = query.q?.trim();
+  if (text) params.set("q", text);
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : "";
+}
+
+/**
+ * GET /scans - one page of scan reports, with the total number of matching scans.
+ * Without options the API returns the newest scans first.
+ */
+export async function listScans(query: ListScansQuery = {}): Promise<ScanPage> {
+  const response = await send(`/scans${listQueryString(query)}`);
+  const scans = response.status === 204 ? [] : ((await response.json()) as ListScansResponse);
+
+  // The API puts the number of matching scans, all pages included, in X-Total-Count.
+  // Without it (an older API), the best we know is what we just received.
+  const header = response.headers.get("X-Total-Count");
+  const total = header === null ? scans.length : Number(header);
+
+  return { scans, total };
 }
 
 /** GET /scans/{id} - one scan report. Throws an ApiError with status 404 if it does not exist. */

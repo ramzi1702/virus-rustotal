@@ -14,6 +14,9 @@ import { isTerminalStatus } from "../lib/scan";
 import { ErrorMessage, Loading } from "../components/ui/States";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import FormatDetails from "../components/scan/FormatDetails";
+import ViewToggle from "../components/scan/ViewToggle";
+import YaraMetadata from "../components/scan/YaraMetadata";
 import type { ScanReport } from "../types";
 
 /** Delay between two refreshes of a scan that is still running. */
@@ -29,6 +32,8 @@ export default function ScanDetailPage() {
   const [stalled, setStalled] = useState(false);
   // Bumped by the "Check again" button to restart polling.
   const [reloadKey, setReloadKey] = useState(0);
+  // Simple view by default: header, status and verdict. Advanced adds the other cards.
+  const [advanced, setAdvanced] = useState(false);
 
   useEffect(() => {
     let active = true; // ignore answers that arrive after the page was left
@@ -106,7 +111,12 @@ export default function ScanDetailPage() {
         }}
       />
 
-      {report.status === "completed" && <CompletedDetails report={report} />}
+      {report.status === "completed" && (
+        <>
+          <ViewToggle advanced={advanced} onChange={setAdvanced} />
+          {advanced && <CompletedDetails report={report} />}
+        </>
+      )}
 
       {back}
     </div>
@@ -193,6 +203,8 @@ function CompletedDetails({ report }: { report: ScanReport }) {
 
   return (
     <>
+      {report.metadata?.format && <FormatDetails format={report.metadata.format} />}
+
       {/* Legacy rows come back with empty hash strings: skip the card rather than show blanks. */}
       {hashes?.sha256 && (
         <section className="card">
@@ -221,7 +233,9 @@ function CompletedDetails({ report }: { report: ScanReport }) {
             {yara.map((match) => (
               <li key={`${match.namespace ?? ""}:${match.rule_name}`}>
                 <code>{match.rule_name}</code>
+                {match.namespace && <span className="muted"> {match.namespace}</span>}
                 {match.tags.length > 0 && <span className="muted"> {match.tags.join(", ")}</span>}
+                <YaraMetadata data={match.metadata} />
               </li>
             ))}
           </ul>

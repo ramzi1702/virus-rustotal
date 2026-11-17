@@ -132,7 +132,7 @@ In Docker, compose provides the variables.
 |---|---|---|---|
 | `GET` | `/health` | Liveness check | `200` |
 | `POST` | `/scans/upload` | Scan a file (multipart, field `file`) | `201` report, `400` missing/empty file, `413` too large |
-| `GET` | `/scans?limit=&offset=` | List scans, newest first (`limit` default 100, max 500) | `200` array, `204` if none |
+| `GET` | `/scans?limit=&offset=&sort=&order=&status=&severity=&q=` | List scans: paginated, sortable and filterable, newest first by default (`limit` default 100, max 500). Total in the `X-Total-Count` header | `200` array, `204` if none, `400` invalid value |
 | `GET` | `/scans/{id}` | Get one report | `200`, `404` |
 | `DELETE` | `/scans/{id}` | Delete a report | `204`, `404` |
 | `GET` | `/scans/{id}/correlations?min_score=` | Similar scans (default `min_score` 30) | `200` array, `404` |

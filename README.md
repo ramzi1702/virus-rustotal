@@ -132,10 +132,14 @@ In Docker, compose provides the variables.
 |---|---|---|---|
 | `GET` | `/health` | Liveness check | `200` |
 | `POST` | `/scans/upload` | Scan a file (multipart, field `file`) | `201` report, `400` missing/empty file, `413` too large |
-| `GET` | `/scans?limit=&offset=&sort=&order=&status=&severity=&q=` | List scans: paginated, sortable and filterable, newest first by default (`limit` default 100, max 500). Total in the `X-Total-Count` header | `200` array, `204` if none, `400` invalid value |
+| `GET` | `/scans?limit=&offset=&sort=&order=&status=&severity=&q=&mine=` | List scans: paginated, sortable and filterable, newest first by default (`limit` default 100, max 500). Total in the `X-Total-Count` header. `mine=true` lists only the signed-in user's scans (token required) | `200` array, `204` if none, `400` invalid value |
 | `GET` | `/scans/{id}` | Get one report | `200`, `404` |
 | `DELETE` | `/scans/{id}` | Delete a report | `204`, `404` |
 | `GET` | `/scans/{id}/correlations?min_score=` | Similar scans (default `min_score` 30) | `200` array, `404` |
+| `POST` | `/auth/register` | Create an account (body `{"name","email","password"}`) | `201`, `400` invalid, `409` email used |
+| `POST` | `/auth/login` | Log in, returns a session token (`Authorization: Bearer <token>`) | `200`, `401` wrong credentials, `429` too many failures |
+| `POST` | `/auth/logout` | End the current session | `204`, `401` |
+| `GET` | `/auth/me` | The signed-in account | `200`, `401` |
 | `POST` | `/urls/check` | Inspect a website without running it (body `{"url"}`) | `200` report, `400` bad/blocked URL, `502` unreachable |
 
 The uploaded file name is reduced to a safe base name: any path in it is discarded.

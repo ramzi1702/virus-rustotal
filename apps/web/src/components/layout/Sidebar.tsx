@@ -1,8 +1,10 @@
 import { NavLink, useLocation } from "react-router-dom";
+import { useAuth } from "../../lib/authContext";
 
 export default function Sidebar({ open }: { open: boolean }) {
   const { pathname } = useLocation();
   const onUpload = pathname === "/scans/upload";
+  const { user, loading, logout } = useAuth();
   const onUrls = pathname.startsWith("/urls");
 
   const links = [
@@ -29,6 +31,36 @@ export default function Sidebar({ open }: { open: boolean }) {
           </NavLink>
         ))}
       </nav>
+
+      <div className="account">
+        {user ? (
+          <>
+            <p className="account__name">{user.name}</p>
+            <p className="account__email">{user.email}</p>
+            <button type="button" className="account__logout" onClick={logout}>
+              Log out
+            </button>
+          </>
+        ) : (
+          // Nothing is shown while a stored token is being checked, to avoid a flash.
+          !loading && (
+            <nav aria-label="Account">
+              <NavLink
+                to="/login"
+                className={`nav-link ${pathname === "/login" ? "nav-link--active" : ""}`}
+              >
+                Log in
+              </NavLink>
+              <NavLink
+                to="/register"
+                className={`nav-link ${pathname === "/register" ? "nav-link--active" : ""}`}
+              >
+                Sign up
+              </NavLink>
+            </nav>
+          )
+        )}
+      </div>
     </aside>
   );
 }

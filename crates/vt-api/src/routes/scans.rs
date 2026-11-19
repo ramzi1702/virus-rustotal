@@ -4,7 +4,7 @@ use axum::{
     extract::Query,
     extract::rejection::QueryRejection,
     extract::{Multipart, State, multipart::MultipartRejection},
-    http::{HeaderName, HeaderValue, StatusCode},
+    http::{HeaderMap, HeaderName, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
@@ -16,6 +16,7 @@ use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
 use vt_core::models::{ScanReport, ScanStatus, SeverityLevel};
 
 use crate::api_types::scans::{ScanRow, severity_level_to_db, status_to_db, strip_nul_chars};
+use crate::auth::{OptionalAuth, authenticate};
 use crate::{
     error::{ApiError, ErrorResponse},
     state::AppState,
@@ -104,6 +105,8 @@ pub struct ListParams {
     pub severity: Option<SeverityLevel>,
     /// Keep only the scans whose file name contains this text, ignoring upper/lower case.
     pub q: Option<String>,
+    /// `true` keeps only the scans of the signed-in user (a token is required).
+    pub mine: Option<bool>,
 }
 
 /// Escapes backslash, `%` and `_` so that `ILIKE` matches the search text literally.
@@ -119,9 +122,14 @@ fn escape_like(text: &str) -> String {
 }
 
 /// Adds the `WHERE` part of the list query. The same filters are used to count and to list.
-fn push_filters(query: &mut QueryBuilder<Postgres>, params: &ListParams) {
+fn push_filters(query: &mut QueryBuilder<Postgres>, params: &ListParams, owner: Option<Uuid>) {
     // The first condition starts with WHERE, the next ones with AND.
     let mut keyword = " WHERE ";
+
+    if let Some(owner) = owner {
+        query.push(keyword).push("user_id = ").push_bind(owner);
+        keyword = " AND ";
+    }
 
     if let Some(status) = params.status {
         query
@@ -154,10 +162,12 @@ fn push_filters(query: &mut QueryBuilder<Postgres>, params: &ListParams) {
 /// Liste l'historique des scans (paginé, trié et filtrable).
 ///
 /// Le nombre total de scans correspondant aux filtres est renvoyé dans l'en-tête `X-Total-Count`.
+/// Avec `mine=true`, seuls les scans de l'utilisateur connecté sont listés (jeton requis).
 #[utoipa::path(
     get,
     path = "/scans",
     tag = "scans",
+    security((), ("bearer" = [])),
     params(ListParams),
     responses(
         (
@@ -172,15 +182,25 @@ fn push_filters(query: &mut QueryBuilder<Postgres>, params: &ListParams) {
             headers(("X-Total-Count" = i64, description = "Nombre total de scans correspondant aux filtres"))
         ),
         (status = 400, description = "Paramètre de requête invalide", body = ErrorResponse),
+        (status = 401, description = "`mine=true` sans jeton valide", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
     )
 )]
 pub async fn list_scans(
     State(state): State<AppState>,
+    headers: HeaderMap,
     query: Result<Query<ListParams>, QueryRejection>,
 ) -> Result<Response, ApiError> {
     // A wrong value (unknown sort column, limit=abc, ...) becomes a JSON 400 like other errors.
     let Query(params) = query?;
+
+    // The token is only looked at for `mine=true`. The public list ignores it, so a stale
+    // token left in a browser never breaks the page that shows every scan.
+    let owner = if params.mine == Some(true) {
+        Some(authenticate(&state.db, &headers).await?.id)
+    } else {
+        None
+    };
 
     let limit = params
         .limit
@@ -193,14 +213,14 @@ pub async fn list_scans(
     // Number of scans matching the filters, whatever the page: the web app needs it
     // to know how many pages there are.
     let mut count_query = QueryBuilder::<Postgres>::new("SELECT COUNT(*) FROM scans");
-    push_filters(&mut count_query, &params);
+    push_filters(&mut count_query, &params, owner);
     let total: i64 = count_query
         .build_query_scalar::<i64>()
         .fetch_one(&state.db)
         .await?;
 
     let mut list_query = QueryBuilder::<Postgres>::new("SELECT * FROM scans");
-    push_filters(&mut list_query, &params);
+    push_filters(&mut list_query, &params, owner);
     // The id is a last sort key: when many scans share the same value, pages never
     // overlap and never skip a row.
     list_query
@@ -347,14 +367,19 @@ fn temp_file_name(client_name: &str) -> String {
 }
 
 /// Envoie un fichier, l'analyse immédiatement et enregistre le rapport.
+///
+/// Avec un jeton, le scan appartient à l'utilisateur connecté et apparaît dans « Mes scans ».
+/// Sans jeton, le scan est anonyme. Un jeton présent mais invalide est refusé.
 #[utoipa::path(
     post,
     path = "/scans/upload",
     tag = "scans",
+    security((), ("bearer" = [])),
     request_body(content = UploadForm, content_type = "multipart/form-data"),
     responses(
         (status = 201, description = "Fichier analysé, rapport créé", body = ScanReport),
         (status = 400, description = "Champ `file` absent, fichier vide, multipart invalide ou `Content-Type` incorrect", body = ErrorResponse),
+        (status = 401, description = "Jeton présent mais invalide ou expiré", body = ErrorResponse),
         (status = 409, description = "Un scan avec cet identifiant existe déjà", body = ErrorResponse),
         (status = 413, description = "Fichier au-delà de `MAX_UPLOAD_BYTES`", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
@@ -362,6 +387,7 @@ fn temp_file_name(client_name: &str) -> String {
 )]
 pub async fn upload_file(
     State(state): State<AppState>,
+    OptionalAuth(user): OptionalAuth,
     multipart: Result<Multipart, MultipartRejection>,
 ) -> Result<(StatusCode, Json<ScanReport>), ApiError> {
     let mut multipart = multipart?;
@@ -429,14 +455,14 @@ pub async fn upload_file(
             metadata, yara_matches,
             severity_score, severity_level, severity_details,
             scanned_at, error_message,
-            suspicious_strings
+            suspicious_strings, user_id
         ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7, $8, $9,
             $10, $11,
             $12, $13, $14,
             $15, $16,
-            $17
+            $17, $18
         ) RETURNING *",
     )
     .bind(row.id)
@@ -456,6 +482,8 @@ pub async fn upload_file(
     .bind(row.scanned_at)
     .bind(row.error_message)
     .bind(row.suspicious_strings)
+    // The scan belongs to the signed-in user; an anonymous upload has no owner.
+    .bind(user.map(|u| u.id))
     .fetch_one(&state.db)
     .await
     .map_err(|e| {

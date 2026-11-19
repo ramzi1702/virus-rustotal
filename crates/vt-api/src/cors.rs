@@ -29,7 +29,7 @@ pub fn cors_layer_from_env() -> CorsLayer {
         .allow_origin(origins)
         .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
         // Content-Type is needed for JSON and for multipart uploads (the browser sets the boundary).
-        .allow_headers([header::CONTENT_TYPE, header::ACCEPT])
+        .allow_headers([header::CONTENT_TYPE, header::ACCEPT, header::AUTHORIZATION])
         // Without this, the browser hides X-Total-Count from the web app's fetch().
         .expose_headers([HeaderName::from_static(TOTAL_COUNT_HEADER)])
         .max_age(Duration::from_secs(3600))

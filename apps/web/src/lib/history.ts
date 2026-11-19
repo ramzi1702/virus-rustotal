@@ -22,6 +22,8 @@ export interface HistoryFilters {
   severity: SeverityLevel | "";
   sort: SortField;
   order: SortOrder;
+  /** Show only the signed-in user's scans. */
+  mine: boolean;
   /** Starts at 1. */
   page: number;
 }
@@ -58,6 +60,7 @@ export function readFilters(params: URLSearchParams): HistoryFilters {
     severity: pick(params.get("severity"), SEVERITY_LEVELS) ?? "",
     sort: pick(params.get("sort"), SORT_FIELDS) ?? DEFAULT_SORT,
     order: pick(params.get("order"), SORT_ORDERS) ?? DEFAULT_ORDER,
+    mine: params.get("mine") === "1",
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -68,6 +71,7 @@ export function writeFilters(filters: HistoryFilters): URLSearchParams {
   if (filters.q) params.set("q", filters.q);
   if (filters.status) params.set("status", filters.status);
   if (filters.severity) params.set("severity", filters.severity);
+  if (filters.mine) params.set("mine", "1");
   if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort);
   if (filters.order !== DEFAULT_ORDER) params.set("order", filters.order);
   if (filters.page > 1) params.set("page", String(filters.page));
@@ -84,10 +88,14 @@ export function toApiQuery(filters: HistoryFilters): ListScansQuery {
     status: filters.status || undefined,
     severity: filters.severity || undefined,
     q: filters.q,
+    mine: filters.mine || undefined,
   };
 }
 
-/** True when the search or one of the filters narrows the list. */
+/**
+ * True when the search or one of the filters narrows the list. "My scans" is not counted:
+ * it chooses which list to look at, it does not narrow a search, so Clear leaves it alone.
+ */
 export function hasActiveFilters(filters: HistoryFilters): boolean {
   return filters.q.trim() !== "" || filters.status !== "" || filters.severity !== "";
 }

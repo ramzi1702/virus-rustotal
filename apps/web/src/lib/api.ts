@@ -8,7 +8,9 @@ import type {
   ScanPage,
   UploadScanResponse,
 } from "../types/api";
+import type { LoginResponse, User } from "../types/auth";
 import type { UrlReport } from "../types/url";
+import { getToken, notifyUnauthorized } from "./auth";
 
 // Set at build time by Vite from VITE_API_URL. Falls back to the local API port.
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:9001";
@@ -29,15 +31,28 @@ export class ApiError extends Error {
  * when the server cannot be reached or answers with an error status.
  */
 async function send(path: string, init?: RequestInit): Promise<Response> {
+  // A signed-in user's token goes with every request, so the API knows who is asking.
+  // The Content-Type is left alone: for an upload the browser sets it, with its boundary.
+  const headers = new Headers(init?.headers);
+  const token = getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
   let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, init);
+    response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
   } catch {
     // fetch only rejects on a network-level failure (server down, CORS, ...).
     throw new ApiError(0, "Cannot reach the server. Is the API running?");
   }
 
   if (!response.ok) {
+    // The server no longer accepts our token: it expired, or the session was ended.
+    if (response.status === 401 && token) {
+      notifyUnauthorized();
+    }
+
     // The API reports errors as { "error": "message" }.
     const body = await response.json().catch(() => null);
     const message = body?.error ?? `Request failed (${response.status})`;
@@ -72,6 +87,7 @@ function listQueryString(query: ListScansQuery): string {
   if (query.order) params.set("order", query.order);
   if (query.status) params.set("status", query.status);
   if (query.severity) params.set("severity", query.severity);
+  if (query.mine) params.set("mine", "true");
 
   const text = query.q?.trim();
   if (text) params.set("q", text);
@@ -120,6 +136,41 @@ export async function uploadScan(file: File): Promise<UploadScanResponse> {
 
   // A successful upload always returns the created report (HTTP 201 with a body).
   return report as UploadScanResponse;
+}
+
+/** POST /auth/register - creates an account. The caller then logs in with it. */
+export async function registerAccount(
+  name: string,
+  email: string,
+  password: string,
+): Promise<User> {
+  const user = await request<User>("/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password }),
+  });
+  return user as User;
+}
+
+/** POST /auth/login - checks the credentials and returns a session token and the user. */
+export async function loginAccount(email: string, password: string): Promise<LoginResponse> {
+  const session = await request<LoginResponse>("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  return session as LoginResponse;
+}
+
+/** POST /auth/logout - ends the session of the stored token on the server. */
+export async function logoutAccount(): Promise<void> {
+  await send("/auth/logout", { method: "POST" });
+}
+
+/** GET /auth/me - the signed-in user. Throws an ApiError with status 401 if not signed in. */
+export async function getMe(): Promise<User> {
+  const user = await request<User>("/auth/me");
+  return user as User;
 }
 
 /**

@@ -2,6 +2,7 @@
 use sqlx::PgPool;
 use std::sync::Arc;
 
+use crate::auth::LoginLimiter;
 use crate::config::Config;
 use vt_core::yara_scan::YaraScanner;
 
@@ -12,6 +13,8 @@ pub struct InnerState {
     pub config: Config,
     pub yara_scanner: Arc<YaraScanner>,
     pub db: PgPool,
+    /// Remembers failed logins, to slow down password guessing.
+    pub login_limiter: LoginLimiter,
 }
 
 impl AppState {
@@ -20,6 +23,7 @@ impl AppState {
             config,
             yara_scanner: Arc::new(yara_scanner),
             db,
+            login_limiter: LoginLimiter::default(),
         }))
     }
 }

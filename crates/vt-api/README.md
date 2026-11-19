@@ -19,11 +19,15 @@ The main README lists all the environment variables.
 | Method | Route | Description |
 |---|---|---|
 | `GET` | `/health` | Returns `200 Server UP` |
-| `POST` | `/scans/upload` | Multipart upload, field `file`. Returns `201` with the report. The file is streamed to disk, not held in memory. Errors (JSON `{"error"}`): `400` missing/empty file or malformed multipart, `413` file above `MAX_UPLOAD_BYTES` |
-| `GET` | `/scans?limit=&offset=&sort=&order=&status=&severity=&q=` | Newest first by default. `limit` defaults to 100 and is clamped to 1–500. `sort` is `scanned_at` (default), `file_name`, `file_size` or `severity_score`, and `order` is `asc` or `desc` (default). `status`, `severity` and `q` (text found in the file name) filter the list. The `X-Total-Count` header gives the number of scans that match the filters, all pages included. `204` if none match, `400` (JSON `{"error"}`) for an invalid value |
+| `POST` | `/scans/upload` | Multipart upload, field `file`. Returns `201` with the report. With `Authorization: Bearer <token>` the scan belongs to that user (see `mine`); without a token it is anonymous; a token that is present but invalid gets `401`. The file is streamed to disk, not held in memory. Errors (JSON `{"error"}`): `400` missing/empty file or malformed multipart, `413` file above `MAX_UPLOAD_BYTES` |
+| `GET` | `/scans?limit=&offset=&sort=&order=&status=&severity=&q=&mine=` | Newest first by default. `limit` defaults to 100 and is clamped to 1–500. `sort` is `scanned_at` (default), `file_name`, `file_size` or `severity_score`, and `order` is `asc` or `desc` (default). `status`, `severity` and `q` (text found in the file name) filter the list. `mine=true` keeps only the signed-in user's scans (token required, `401` without one). The `X-Total-Count` header gives the number of scans that match the filters, all pages included. `204` if none match, `400` (JSON `{"error"}`) for an invalid value |
 | `GET` | `/scans/{id}` | One report, `404` if unknown |
 | `DELETE` | `/scans/{id}` | `204`, or `404` if unknown |
 | `GET` | `/scans/{id}/correlations?min_score=` | Similar completed scans (default `min_score` 30) |
+| `POST` | `/auth/register` | Create an account. Body `{"name","email","password"}`; the password (8 to 128 characters) is stored as an Argon2id hash. `201`, `400` invalid input, `409` email already used |
+| `POST` | `/auth/login` | Body `{"email","password"}`. Returns `{"token","expires_at","user"}`: send the token as `Authorization: Bearer <token>`. `401` wrong email or password (the same message for both), `429` after 5 failed attempts for an email |
+| `POST` | `/auth/logout` | Ends the session of the token. `204`, `401` without a token |
+| `GET` | `/auth/me` | The signed-in account. `401` if the token is missing, unknown or expired |
 | `POST` | `/urls/check` | Inspect a website without running it. Body `{"url"}`. Returns a report (score, security headers, redirect chain, indicators). `400` bad URL or an internal address refused (SSRF guard), `502` site unreachable |
 
 Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.

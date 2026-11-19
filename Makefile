@@ -1,4 +1,8 @@
 .PHONY: setup docker-setup vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny
+# Bun's installer only updates ~/.bashrc: make bun reachable from shells opened before setup
+# (and from tools that do not read ~/.bashrc).
+export PATH := $(HOME)/.bun/bin:$(PATH)
+
 # Install system packages, Rust toolchain + cargo tools, Bun and JS dependencies.
 setup:
 	./scripts/setup.sh

@@ -8,6 +8,8 @@ import { SCAN_STATUSES, SEVERITY_LEVELS } from "../../types/scan";
 
 type Props = {
   filters: HistoryFilters;
+  /** Offer the choice between all scans and the user's own. Only for a signed-in user. */
+  canFilterMine: boolean;
   /** Show the Clear button: something narrows the list. */
   canClear: boolean;
   onChange: (changes: Partial<HistoryFilters>) => void;
@@ -19,7 +21,13 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export default function ScansToolbar({ filters, canClear, onChange, onClear }: Props) {
+export default function ScansToolbar({
+  filters,
+  canFilterMine,
+  canClear,
+  onChange,
+  onClear,
+}: Props) {
   // The search text is applied when the form is sent (Enter or the button),
   // not on every key press, so the list does not reload while typing.
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -41,6 +49,19 @@ export default function ScansToolbar({ filters, canClear, onChange, onClear }: P
           placeholder="File name"
         />
       </label>
+
+      {canFilterMine && (
+        <label className="field">
+          <span>Show</span>
+          <select
+            value={filters.mine ? "mine" : "all"}
+            onChange={(event) => onChange({ mine: event.target.value === "mine" })}
+          >
+            <option value="all">All scans</option>
+            <option value="mine">My scans</option>
+          </select>
+        </label>
+      )}
 
       <label className="field">
         <span>Status</span>

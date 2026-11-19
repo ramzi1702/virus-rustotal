@@ -86,6 +86,7 @@ function listQueryString(query: ListScansQuery): string {
   if (query.order) params.set("order", query.order);
   if (query.status) params.set("status", query.status);
   if (query.severity) params.set("severity", query.severity);
+  if (query.mine) params.set("mine", "true");
 
   const text = query.q?.trim();
   if (text) params.set("q", text);

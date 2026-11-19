@@ -1,10 +1,12 @@
 // src/pages/ScansPage.tsx
-// Scan history: every scan ever made, with search, filters, sort and paging.
+// Scan history: every scan ever made, or just the signed-in user's own, with search,
+// filters, sort and paging.
 // What the page shows is decided by the URL (see lib/history.ts), and the list
 // is loaded again each time the URL changes.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { listScans } from "../lib/api";
+import { useAuth } from "../lib/authContext";
 import { hasActiveFilters, pageCountFor, readFilters, toApiQuery, writeFilters } from "../lib/history";
 import type { HistoryFilters } from "../lib/history";
 import { EmptyState, ErrorMessage, Loading } from "../components/ui/States";
@@ -18,14 +20,24 @@ type Loaded = { key: string; page?: ScanPage; error?: string };
 
 export default function ScansPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const key = searchParams.toString();
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const urlKey = searchParams.toString();
+  // The list depends on the URL and on who is signed in.
+  const key = `${urlKey}|${userId ?? ""}`;
   const filters = readFilters(searchParams);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
-  // Load the list each time the URL changes (search, filter, sort or page).
+  // Load the list each time the URL changes (search, filter, sort or page), or the user does.
   useEffect(() => {
-    let active = true; // ignore the answer if the URL changed before it arrived
-    const current = readFilters(new URLSearchParams(key));
+    let active = true; // ignore the answer if the view changed before it arrived
+    const current = readFilters(new URLSearchParams(urlKey));
+    const viewKey = `${urlKey}|${userId ?? ""}`;
+
+    // "My scans" needs an account. The page tells the user to log in instead.
+    if (current.mine && userId === null) {
+      return;
+    }
 
     listScans(toApiQuery(current))
       .then((page) => {
@@ -37,16 +49,16 @@ export default function ScansPage() {
           setSearchParams(writeFilters({ ...current, page: lastPage }), { replace: true });
           return;
         }
-        setLoaded({ key, page });
+        setLoaded({ key: viewKey, page });
       })
       .catch((err: Error) => {
-        if (active) setLoaded({ key, error: err.message });
+        if (active) setLoaded({ key: viewKey, error: err.message });
       });
 
     return () => {
       active = false;
     };
-  }, [key, setSearchParams]);
+  }, [urlKey, userId, setSearchParams]);
 
   /** Changing the search, a filter or the sort goes back to the first page. */
   function update(changes: Partial<HistoryFilters>) {
@@ -61,7 +73,17 @@ export default function ScansPage() {
   const ready = loaded !== null && loaded.key === key ? loaded : null;
 
   let content;
-  if (ready === null) {
+  if (filters.mine && user === null) {
+    // Also covers a user who logs out while looking at their own scans: nothing stale stays.
+    content = authLoading ? (
+      <Loading label="Checking your session..." />
+    ) : (
+      <EmptyState>
+        <p>Log in to see your scans.</p>
+        <Link to="/login">Log in</Link>
+      </EmptyState>
+    );
+  } else if (ready === null) {
     content = <Loading label="Loading scans..." />;
   } else if (ready.error) {
     content = <ErrorMessage message={ready.error} />;
@@ -69,6 +91,11 @@ export default function ScansPage() {
     content = hasActiveFilters(filters) ? (
       <EmptyState>
         <p>No scan matches these filters.</p>
+      </EmptyState>
+    ) : filters.mine ? (
+      <EmptyState>
+        <p>You have not scanned anything yet.</p>
+        <Link to="/scans/upload">Upload a file to start your history</Link>
       </EmptyState>
     ) : (
       <EmptyState>
@@ -94,6 +121,7 @@ export default function ScansPage() {
     <div className="history">
       <ScansToolbar
         filters={filters}
+        canFilterMine={user !== null}
         canClear={hasActiveFilters(filters)}
         onChange={update}
         onClear={clearFilters}

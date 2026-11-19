@@ -29,6 +29,8 @@ export interface ListScansQuery {
   severity?: SeverityLevel;
   /** Text to look for in the file name, ignoring upper/lower case. */
   q?: string;
+  /** Only the scans of the signed-in user. The API needs a token for this. */
+  mine?: boolean;
 }
 
 /** One page of the scan list, with the number of scans that match the filters. */

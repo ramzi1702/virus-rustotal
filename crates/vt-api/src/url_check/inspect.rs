@@ -3,6 +3,7 @@
 //! It turns the facts gathered about a website into security findings, the indicators
 //! found in the page, and a 0-100 score, the same shape as the file scan severity.
 
+use std::net::IpAddr;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -25,26 +26,19 @@ const MAX_INDICATORS: usize = 50;
 
 static URL_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)https?://[^\s"'<>()]+"#).unwrap());
-static IPV4_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b").unwrap()
-});
 static PASSWORD_FIELD_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)<input[^>]+type\s*=\s*["']?password"#).unwrap());
 static FORM_ACTION_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)<form[^>]+action\s*=\s*["']([^"']+)["']"#).unwrap());
 static META_REFRESH_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)<meta[^>]+http-equiv\s*=\s*["']?refresh"#).unwrap());
-static LONG_BASE64_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"[A-Za-z0-9+/]{200,}").unwrap());
-
-/// Obfuscation hints often found in malicious pages.
-const OBFUSCATION_MARKERS: &[&str] = &[
-    "eval(",
-    "atob(",
-    "unescape(",
-    "fromcharcode",
-    "document.write(",
-];
+/// The classic obfuscated-payload shape: `eval` wrapping a decoder or a packed function,
+/// e.g. `eval(atob(...))` or `eval(function(p,a,c,k,e,d){...})`. This is deliberately
+/// narrow: `eval(` or `atob(` on their own appear in plenty of legitimate scripts, so
+/// flagging them alone produced false positives on normal sites.
+static OBFUSCATED_EVAL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)eval\s*\(\s*(?:window\.)?(?:atob|unescape|decodeuricomponent|string\.fromcharcode|function)\b").unwrap()
+});
 
 /// Phishing wording often found on fake login pages.
 const PHISHING_PHRASES: &[&str] = &[
@@ -105,38 +99,45 @@ fn has_offsite_login(body: &str, self_domain: &str) -> bool {
     })
 }
 
-fn looks_obfuscated(lower_body: &str, body: &str) -> bool {
-    OBFUSCATION_MARKERS.iter().any(|m| lower_body.contains(m)) || LONG_BASE64_RE.is_match(body)
+fn looks_obfuscated(body: &str) -> bool {
+    OBFUSCATED_EVAL_RE.is_match(body)
 }
 
-/// Collects the URLs, IPs and domains mentioned in the page, deduplicated and capped.
+/// Collects the links in the page, plus the domains and IPs they point to, deduplicated
+/// and capped. IPs and domains come from the hosts of real links, not from scanning the
+/// page text: a dotted number like a version string is not a network indicator.
 fn indicators(body: &str) -> Indicators {
     let mut urls = Vec::new();
     let mut domains = Vec::new();
+    let mut ips = Vec::new();
+
     for m in URL_RE.find_iter(body) {
         let value = m
             .as_str()
             .trim_end_matches(['.', ',', ')', '"', '\''])
             .to_string();
-        if !urls.contains(&value) && urls.len() < MAX_INDICATORS {
-            if let Ok(url) = reqwest::Url::parse(&value)
-                && let Some(host) = url.host_str()
-            {
+        if urls.contains(&value) || urls.len() >= MAX_INDICATORS {
+            continue;
+        }
+
+        if let Ok(url) = reqwest::Url::parse(&value)
+            && let Some(host) = url.host_str()
+        {
+            // A host that parses as an IP literal is an IP indicator; otherwise a domain.
+            let unbracketed = host.trim_start_matches('[').trim_end_matches(']');
+            if let Ok(ip) = unbracketed.parse::<IpAddr>() {
+                let ip = ip.to_string();
+                if !ips.contains(&ip) && ips.len() < MAX_INDICATORS {
+                    ips.push(ip);
+                }
+            } else {
                 let host = host.to_string();
                 if !domains.contains(&host) && domains.len() < MAX_INDICATORS {
                     domains.push(host);
                 }
             }
-            urls.push(value);
         }
-    }
-
-    let mut ips = Vec::new();
-    for m in IPV4_RE.find_iter(body) {
-        let value = m.as_str().to_string();
-        if !ips.contains(&value) && ips.len() < MAX_INDICATORS {
-            ips.push(value);
-        }
+        urls.push(value);
     }
 
     Indicators { urls, ips, domains }
@@ -214,7 +215,7 @@ pub fn assess(page: &PageData) -> (ScanSeverity, SecurityHeaders, Indicators) {
         score += 30;
         details.push("A login form sends the password to another domain (+30)".to_string());
     }
-    if looks_obfuscated(&lower_body, page.body) {
+    if looks_obfuscated(page.body) {
         score += 20;
         details.push("Obfuscated or hidden JavaScript (+20)".to_string());
     }
@@ -338,6 +339,24 @@ mod tests {
     }
 
     #[test]
+    fn common_legit_javascript_is_not_flagged_as_obfuscated() {
+        // These appear on normal sites and must not trip the obfuscation check on their own.
+        for body in [
+            "const data = atob(token);",             // atob alone
+            "window.eval = noop; analytics.eval(x)", // eval as a property, not eval(decoder)
+            r#"<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ">"#, // inline base64 asset
+            "String.fromCharCode(65, 66, 67)", // used without eval
+        ] {
+            let page = PageData { body, ..base() };
+            let (sev, _, _) = assess(&page);
+            assert!(
+                !sev.details.iter().any(|d| d.contains("Obfuscated")),
+                "false positive on: {body}"
+            );
+        }
+    }
+
+    #[test]
     fn phishing_wording_needs_a_password_field() {
         let wording = "Please verify your account or it will be closed";
         let without = PageData {
@@ -382,14 +401,17 @@ mod tests {
     }
 
     #[test]
-    fn indicators_are_collected_and_deduplicated() {
-        let body = "see http://a.test/x and http://a.test/x and http://b.test/y at 8.8.8.8";
+    fn indicators_come_from_links_not_loose_numbers() {
+        // The bare "8.8.8.8" and the version-like "1.5.75.75" must be ignored; only the
+        // host of a real link counts as an IP indicator.
+        let body = "see http://a.test/x and http://a.test/x and http://b.test/y at 8.8.8.8, \
+                    version 1.5.75.75, and http://203.0.113.9/payload";
         let page = PageData { body, ..base() };
         let (_, _, ind) = assess(&page);
-        assert_eq!(ind.urls.len(), 2);
+        assert_eq!(ind.urls.len(), 3);
         assert!(ind.domains.contains(&"a.test".to_string()));
         assert!(ind.domains.contains(&"b.test".to_string()));
-        assert_eq!(ind.ips, vec!["8.8.8.8"]);
+        assert_eq!(ind.ips, vec!["203.0.113.9"]);
     }
 
     #[test]

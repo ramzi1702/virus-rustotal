@@ -569,3 +569,289 @@ async fn the_api_documents_the_account_routes(pool: PgPool) {
         "the bearer scheme is declared, so Swagger UI shows an Authorize button"
     );
 }
+
+// ---------- Mes scans (VR-114) ----------
+
+const BOUNDARY: &str = "vt-api-accounts-boundary";
+
+fn upload_request(filename: &str, content: &[u8], token: Option<&str>) -> Request<Body> {
+    let mut body = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+    )
+    .into_bytes();
+    body.extend_from_slice(content);
+    body.extend_from_slice(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
+
+    let mut builder = Request::post("/scans/upload").header(
+        header::CONTENT_TYPE,
+        format!("multipart/form-data; boundary={BOUNDARY}"),
+    );
+    if let Some(token) = token {
+        builder = builder.header(header::AUTHORIZATION, format!("Bearer {token}"));
+    }
+    builder.body(Body::from(body)).unwrap()
+}
+
+/// Uploads a file (anonymously when `token` is `None`). Returns the scan id.
+async fn upload(app: &Router, filename: &str, content: &[u8], token: Option<&str>) -> String {
+    let (status, _, body) = send(app, upload_request(filename, content, token)).await;
+    assert_eq!(status, StatusCode::CREATED, "upload failed: {body}");
+    body["id"].as_str().unwrap().to_string()
+}
+
+fn names(body: &Value) -> Vec<&str> {
+    body.as_array()
+        .unwrap()
+        .iter()
+        .map(|report| report["file_name"].as_str().unwrap())
+        .collect()
+}
+
+fn total(headers: &HeaderMap) -> &str {
+    headers["x-total-count"].to_str().unwrap()
+}
+
+async fn owner_of(pool: &PgPool, scan_id: &str) -> Option<String> {
+    sqlx::query_scalar::<_, Option<uuid::Uuid>>("SELECT user_id FROM scans WHERE id = $1::uuid")
+        .bind(scan_id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+        .map(|id| id.to_string())
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn a_scan_uploaded_while_signed_in_belongs_to_the_user(pool: PgPool) {
+    let app = test_app(pool.clone());
+    let token = signed_in(&app, "alex@school.example").await;
+    let (_, _, me) = send(&app, json_request("GET", "/auth/me", None, Some(&token))).await;
+
+    let scan = upload(&app, "mine.txt", b"my file", Some(&token)).await;
+
+    assert_eq!(
+        owner_of(&pool, &scan).await,
+        Some(me["id"].as_str().unwrap().to_string())
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn an_anonymous_upload_has_no_owner_and_still_works(pool: PgPool) {
+    let app = test_app(pool.clone());
+
+    let scan = upload(&app, "anonymous.txt", b"nobody's file", None).await;
+
+    assert_eq!(owner_of(&pool, &scan).await, None);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn a_wrong_token_on_upload_is_refused_and_nothing_is_stored(pool: PgPool) {
+    // Treating it as anonymous would quietly keep the scan out of the user's history.
+    let app = test_app(pool.clone());
+
+    let (status, _, body) = send(
+        &app,
+        upload_request("x.txt", b"data", Some(&"0".repeat(64))),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(body["error"], "authentication required");
+    let stored: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM scans")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn mine_lists_only_the_scans_of_the_signed_in_user(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let sam = signed_in(&app, "sam@school.example").await;
+
+    upload(&app, "alex-1.txt", b"alex one", Some(&alex)).await;
+    upload(&app, "alex-2.txt", b"alex two", Some(&alex)).await;
+    upload(&app, "sam-1.txt", b"sam one", Some(&sam)).await;
+    upload(&app, "anonymous.txt", b"nobody", None).await;
+
+    let (status, headers, body) = send(
+        &app,
+        json_request(
+            "GET",
+            "/scans?mine=true&sort=file_name&order=asc",
+            None,
+            Some(&alex),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        names(&body),
+        ["alex-1.txt", "alex-2.txt"],
+        "only Alex's scans"
+    );
+    assert_eq!(total(&headers), "2");
+
+    let (_, headers, body) = send(
+        &app,
+        json_request("GET", "/scans?mine=true", None, Some(&sam)),
+    )
+    .await;
+    assert_eq!(names(&body), ["sam-1.txt"], "only Sam's scans");
+    assert_eq!(total(&headers), "1");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn the_public_list_still_shows_every_scan(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+    upload(&app, "anonymous.txt", b"nobody", None).await;
+
+    for uri in ["/scans", "/scans?mine=false"] {
+        let (_, headers, _) = send(&app, json_request("GET", uri, None, None)).await;
+        assert_eq!(total(&headers), "2", "for {uri}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn mine_needs_a_valid_token(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+
+    let (status, _, _) = send(&app, json_request("GET", "/scans?mine=true", None, None)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "no token");
+
+    let (status, _, _) = send(
+        &app,
+        json_request("GET", "/scans?mine=true", None, Some("garbage")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "wrong token");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn a_stale_token_does_not_break_the_public_list(pool: PgPool) {
+    // The page that shows every scan must keep working for someone whose session expired.
+    let app = test_app(pool);
+    upload(&app, "anonymous.txt", b"nobody", None).await;
+
+    let (status, headers, _) = send(
+        &app,
+        json_request("GET", "/scans", None, Some(&"f".repeat(64))),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(total(&headers), "1");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn mine_works_with_search_sort_and_paging(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let sam = signed_in(&app, "sam@school.example").await;
+    for n in 1..=5 {
+        upload(
+            &app,
+            &format!("alex-{n}.txt"),
+            format!("alex {n}").as_bytes(),
+            Some(&alex),
+        )
+        .await;
+    }
+    upload(&app, "alex-report.txt", b"report", Some(&alex)).await;
+    upload(&app, "sam-report.txt", b"sam report", Some(&sam)).await;
+
+    // Paging: the total counts Alex's scans only, whatever the page.
+    let uri = "/scans?mine=true&sort=file_name&order=asc&limit=2&offset=2";
+    let (_, headers, body) = send(&app, json_request("GET", uri, None, Some(&alex))).await;
+    // Sorted: alex-1 .. alex-5, alex-report. Skipping two starts at the third.
+    assert_eq!(names(&body), ["alex-3.txt", "alex-4.txt"]);
+    assert_eq!(total(&headers), "6");
+
+    // Search stays inside Alex's scans: Sam's "report" file never shows up.
+    let (_, headers, body) = send(
+        &app,
+        json_request("GET", "/scans?mine=true&q=report", None, Some(&alex)),
+    )
+    .await;
+    assert_eq!(names(&body), ["alex-report.txt"]);
+    assert_eq!(total(&headers), "1");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn a_user_with_no_scans_gets_an_empty_list(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    upload(&app, "anonymous.txt", b"nobody", None).await;
+
+    let (status, headers, _) = send(
+        &app,
+        json_request("GET", "/scans?mine=true", None, Some(&alex)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(total(&headers), "0");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn deleting_an_account_keeps_its_scans_without_an_owner(pool: PgPool) {
+    let app = test_app(pool.clone());
+    let alex = signed_in(&app, "alex@school.example").await;
+    let scan = upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+
+    sqlx::query("DELETE FROM users")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        owner_of(&pool, &scan).await,
+        None,
+        "the scan stays, but is nobody's"
+    );
+    let (status, _, _) = send(
+        &app,
+        json_request("GET", &format!("/scans/{scan}"), None, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn the_documentation_shows_the_optional_token_and_the_mine_option(pool: PgPool) {
+    let app = test_app(pool);
+    let (_, _, spec) = send(
+        &app,
+        json_request("GET", "/api-docs/openapi.json", None, None),
+    )
+    .await;
+
+    let params: Vec<&str> = spec["paths"]["/scans"]["get"]["parameters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["name"].as_str().unwrap())
+        .collect();
+    assert!(params.contains(&"mine"), "parameters: {params:?}");
+
+    // `security: [{}, {bearer: []}]` means "optional token".
+    for (path, method) in [("/scans", "get"), ("/scans/upload", "post")] {
+        let security = spec["paths"][path][method]["security"].as_array().unwrap();
+        assert_eq!(security.len(), 2, "{method} {path}: anonymous or bearer");
+    }
+}

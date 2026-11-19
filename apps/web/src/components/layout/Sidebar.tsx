@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 
-export default function Sidebar({ open }: { open: boolean }) {
+export default function Sidebar({ open, inert }: { open: boolean; inert: boolean }) {
   const { pathname } = useLocation();
   const onUpload = pathname === "/scans/upload";
 
@@ -11,7 +11,7 @@ export default function Sidebar({ open }: { open: boolean }) {
   ];
 
   return (
-    <aside className={`sidebar ${open ? "sidebar--open" : ""}`}>
+    <aside id="sidebar" className={`sidebar ${open ? "sidebar--open" : ""}`} inert={inert}>
       <div className="brand">
         <img src="/favicon.svg" alt="" width="26" height="26" />
         Virus RusTotal

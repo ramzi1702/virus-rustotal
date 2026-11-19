@@ -78,6 +78,7 @@ a { color: var(--accent); }
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh; /* mobile: the browser's address bar must not hide the bottom */
   flex-shrink: 0;
 }
 .brand {
@@ -131,7 +132,9 @@ a { color: var(--accent); }
   border-radius: var(--radius);
   color: var(--text);
   font-size: 1.2rem;
-  padding: 0.2rem 0.6rem;
+  min-width: 44px;
+  min-height: 44px; /* comfortable touch target */
+  padding: 0 0.6rem;
   cursor: pointer;
 }
 .backdrop { display: none; }
@@ -209,30 +212,84 @@ a { color: var(--accent); }
 .table tbody tr:last-child td { border-bottom: none; }
 .table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 
-/* File name: first column */
-.table td:first-child a {
+/* File name. Its link is stretched over the whole row (::after), so the row is the
+   click / tap target, while the markup keeps one real link per scan. */
+.table tbody tr { position: relative; }
+.scan-cell--file a {
   color: var(--text);
   font-weight: 700;
   text-decoration: none;
 }
-.table td:first-child a:hover { color: var(--accent); text-decoration: underline; }
+.scan-cell--file a::after { content: ""; position: absolute; inset: 0; }
+.table tbody tr:hover .scan-cell--file a { color: var(--accent); text-decoration: underline; }
+.scan-cell--file a:focus-visible { outline: none; }
+.table tbody tr:has(.scan-cell--file a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 
 /* Size and date columns are data: monospace keeps the digits aligned */
-.table td:nth-child(5),
-.table td:nth-child(6) {
+.scan-cell--size,
+.scan-cell--date {
   font-family: var(--mono);
   font-size: 0.85rem;
   color: var(--muted);
 }
-.table td:nth-child(2) { color: var(--muted); }
+.scan-cell--format { color: var(--muted); }
 
 /* The verdict on the edge of each row: one glance tells which files are dangerous */
-.table tbody td:first-child { box-shadow: inset 4px 0 transparent; }
-.table tbody tr:has(.badge--severity-clean) td:first-child { box-shadow: inset 4px 0 var(--clean); }
-.table tbody tr:has(.badge--severity-low) td:first-child { box-shadow: inset 4px 0 var(--low); }
-.table tbody tr:has(.badge--severity-medium) td:first-child { box-shadow: inset 4px 0 var(--medium); }
-.table tbody tr:has(.badge--severity-high) td:first-child { box-shadow: inset 4px 0 var(--high); }
-.table tbody tr:has(.badge--severity-critical) td:first-child { box-shadow: inset 4px 0 var(--critical); }
+.table tbody tr { --edge: transparent; }
+.table tbody tr:has(.badge--severity-clean) { --edge: var(--clean); }
+.table tbody tr:has(.badge--severity-low) { --edge: var(--low); }
+.table tbody tr:has(.badge--severity-medium) { --edge: var(--medium); }
+.table tbody tr:has(.badge--severity-high) { --edge: var(--high); }
+.table tbody tr:has(.badge--severity-critical) { --edge: var(--critical); }
+.table tbody tr:has(.badge--status-failed) { --edge: var(--critical); }
+.table tbody .scan-cell--file { box-shadow: inset 4px 0 var(--edge); }
+
+/* The list reacts to the width it gets, not to the screen: with the sidebar open,
+   a 800px window leaves it ~500px, which is a phone layout. */
+.history { container-type: inline-size; }
+
+/* Narrow: one card per scan. Same markup, so nothing to keep in sync. */
+@container (max-width: 700px) {
+  .table-wrapper { overflow: visible; }
+  .table,
+  .table tbody { display: block; background: none; border: none; overflow: visible; }
+  .table tbody { display: grid; gap: 0.6rem; }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "file file severity"
+      "status size size"
+      "date date date";
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+    padding: 0.8rem 1rem 0.8rem 1.15rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: inset 4px 0 var(--edge);
+  }
+  .table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+  .table td { display: block; padding: 0; border: none; white-space: normal; }
+  .table tbody .scan-cell--file { grid-area: file; box-shadow: none; min-width: 0; overflow-wrap: anywhere; }
+  .scan-cell--severity { grid-area: severity; justify-self: end; }
+  .scan-cell--status { grid-area: status; }
+  .scan-cell--size { grid-area: size; }
+  .scan-cell--size::before { content: "· "; }
+  .scan-cell--date { grid-area: date; }
+  .scan-cell--format { display: none !important; }
+}
 
 /* Badges */
 .badge {
@@ -399,14 +456,6 @@ a { color: var(--accent); }
 
 code { font-family: var(--mono); font-size: 0.9em; }
 
-/* On phones, keep only file, severity and size so the verdict stays visible */
-@media (max-width: 600px) {
-  .table th:nth-child(2), .table td:nth-child(2),
-  .table th:nth-child(3), .table td:nth-child(3),
-  .table th:nth-child(6), .table td:nth-child(6) { display: none; }
-  .table th, .table td { padding: 0.7rem 0.75rem; }
-}
-
 /* Simple / advanced switch on the scan page */
 .toggle {
   display: inline-flex;
@@ -483,6 +532,36 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .toolbar .button { height: 2.5rem; }
 .toolbar .button { align-self: flex-end; padding-block: 0; }
 
+/* The "Filters" toggle and its panel only exist as such on narrow lists. Wider, the
+   panel's wrapper is invisible to the layout and the fields sit in the toolbar row. */
+.toolbar__toggle { display: none; }
+.toolbar__filters { display: contents; }
+
+@container (max-width: 560px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "search submit"
+      "toggle clear"
+      "filters filters";
+    gap: 0.6rem;
+  }
+  .toolbar .field--grow { grid-area: search; }
+  .toolbar .toolbar__submit { grid-area: submit; }
+  .toolbar .toolbar__toggle { display: block; grid-area: toggle; justify-self: start; }
+  .toolbar .toolbar__clear { grid-area: clear; }
+  .toolbar__filters { display: none; grid-area: filters; }
+  .toolbar__filters--open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .toolbar__filters .field select { width: 100%; }
+  /* Sort labels are long: give the sort menu the full row. */
+  .toolbar__filters .field:last-child { grid-column: 1 / -1; }
+}
+
 .pagination {
   display: flex;
   flex-wrap: wrap;
@@ -493,3 +572,23 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .pagination p { margin: 0; }
 .pagination__buttons { display: flex; align-items: center; gap: 0.75rem; }
+
+/* ---- Small screens and touch (VR-66) ---------------------------------- */
+
+/* The drop area does not need that much air on a phone. */
+@media (max-width: 600px) {
+  .upload input[type="file"] { padding: 1.5rem 1rem; }
+}
+
+/* Pagination on a narrow list: the count on its own line, the buttons sharing the next. */
+@container (max-width: 560px) {
+  .pagination { flex-direction: column; align-items: stretch; }
+  .pagination__buttons { justify-content: space-between; }
+}
+
+/* Fingers need bigger targets than a mouse pointer. */
+@media (pointer: coarse) {
+  .toggle__option,
+  .toolbar__toggle,
+  .pagination .button { min-height: 44px; }
+}

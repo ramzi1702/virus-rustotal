@@ -1,5 +1,6 @@
 // src/components/history/ScansTable.tsx
-// The table of scans: one row per scan, the file name links to its detail page.
+// The table of scans: one row per scan, the whole row opens its detail page.
+// Below ~700px of available width the same markup is shown as cards (see global.css).
 import { Link } from "react-router-dom";
 import { formatBytes, formatDate } from "../../lib/format";
 import { SeverityBadge } from "../ui/SeverityBadge";
@@ -23,18 +24,18 @@ export default function ScansTable({ scans }: { scans: ScanReport[] }) {
         <tbody>
           {scans.map((scan) => (
             <tr key={scan.id}>
-              <td>
+              <td className="scan-cell--file">
                 <Link to={`/scans/${scan.id}`}>{scan.file_name}</Link>
               </td>
-              <td>{scan.metadata.format.type}</td>
-              <td>
+              <td className="scan-cell--format">{scan.metadata.format.type}</td>
+              <td className="scan-cell--status">
                 <StatusBadge status={scan.status} />
               </td>
-              <td>
+              <td className="scan-cell--severity">
                 <SeverityBadge status={scan.status} severity={scan.severity} />
               </td>
-              <td>{formatBytes(scan.file_size)}</td>
-              <td>{formatDate(scan.scanned_at)}</td>
+              <td className="scan-cell--size">{formatBytes(scan.file_size)}</td>
+              <td className="scan-cell--date">{formatDate(scan.scanned_at)}</td>
             </tr>
           ))}
         </tbody>

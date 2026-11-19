@@ -92,6 +92,18 @@ export function hasActiveFilters(filters: HistoryFilters): boolean {
   return filters.q.trim() !== "" || filters.status !== "" || filters.severity !== "";
 }
 
+/**
+ * Number of settings in the "Filters" panel that differ from the default:
+ * status, severity and sort order. The search text is not counted, it stays visible.
+ */
+export function activeFilterCount(filters: HistoryFilters): number {
+  let count = 0;
+  if (filters.status !== "") count += 1;
+  if (filters.severity !== "") count += 1;
+  if (filters.sort !== DEFAULT_SORT || filters.order !== DEFAULT_ORDER) count += 1;
+  return count;
+}
+
 /** Number of pages needed for `total` scans. There is always at least one. */
 export function pageCountFor(total: number): number {
   return Math.max(1, Math.ceil(total / PAGE_SIZE));

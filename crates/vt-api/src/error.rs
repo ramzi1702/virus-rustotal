@@ -2,6 +2,7 @@ use crate::api_types::scans::ScanConversionError;
 use axum::{
     Json,
     extract::multipart::{MultipartError, MultipartRejection},
+    extract::rejection::QueryRejection,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -29,6 +30,9 @@ pub enum ApiError {
     /// The request is not a usable multipart body (missing/invalid `Content-Type`, no boundary).
     #[error("invalid multipart request: {0}")]
     InvalidMultipart(#[from] MultipartRejection),
+    /// A query parameter has a wrong value (unknown `sort` column, `limit=abc`, ...).
+    #[error("invalid query parameters: {0}")]
+    InvalidQuery(#[from] QueryRejection),
     #[error("a scan with this identifier already exists")]
     Conflict,
     #[error("scan not found")]
@@ -53,7 +57,7 @@ impl IntoResponse for ApiError {
                 StatusCode::PAYLOAD_TOO_LARGE,
                 ApiError::FileTooLarge.to_string(),
             ),
-            ApiError::Multipart(_) | ApiError::InvalidMultipart(_) => {
+            ApiError::Multipart(_) | ApiError::InvalidMultipart(_) | ApiError::InvalidQuery(_) => {
                 (StatusCode::BAD_REQUEST, self.to_string())
             }
             ApiError::Database(err) => {

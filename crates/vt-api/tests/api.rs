@@ -342,3 +342,249 @@ async fn swagger_ui_is_served(pool: PgPool) {
 
     assert_eq!(status, StatusCode::OK);
 }
+
+// ---------- GET /scans : tri, filtres, pagination (VR-107) ----------
+
+/// Envoie la requête et renvoie (statut, en-têtes, corps JSON ou `Null`).
+async fn send_with_headers(
+    app: &Router,
+    req: Request<Body>,
+) -> (StatusCode, axum::http::HeaderMap, Value) {
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let headers = res.headers().clone();
+    let bytes = to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    (
+        status,
+        headers,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// Noms de fichiers d'une réponse `GET /scans`, dans l'ordre reçu.
+fn names(body: &Value) -> Vec<&str> {
+    body.as_array()
+        .unwrap()
+        .iter()
+        .map(|report| report["file_name"].as_str().unwrap())
+        .collect()
+}
+
+/// Valeur de l'en-tête `X-Total-Count`.
+fn total_count(headers: &axum::http::HeaderMap) -> &str {
+    headers
+        .get("x-total-count")
+        .expect("the response should carry X-Total-Count")
+        .to_str()
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_reports_the_total_beyond_the_page(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "a.txt", b"first").await;
+    upload(&app, "b.txt", b"second").await;
+    upload(&app, "c.txt", b"third").await;
+
+    let (status, headers, body) = send_with_headers(&app, get("/scans?limit=2")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_array().unwrap().len(), 2);
+    assert_eq!(total_count(&headers), "3");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_empty_reports_a_zero_total(pool: PgPool) {
+    let app = test_app(pool);
+
+    let (status, headers, _) = send_with_headers(&app, get("/scans")).await;
+
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(total_count(&headers), "0");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_default_order_is_newest_first(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "old.txt", b"uploaded first").await;
+    upload(&app, "new.txt", b"uploaded second").await;
+
+    let (_, body) = send(&app, get("/scans")).await;
+    assert_eq!(names(&body), ["new.txt", "old.txt"]);
+
+    let (_, body) = send(&app, get("/scans?order=asc")).await;
+    assert_eq!(names(&body), ["old.txt", "new.txt"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_sorts_by_file_name_ignoring_case(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "b.txt", b"one").await;
+    upload(&app, "A.txt", b"two").await;
+    upload(&app, "c.txt", b"three").await;
+
+    let (_, body) = send(&app, get("/scans?sort=file_name&order=asc")).await;
+    assert_eq!(names(&body), ["A.txt", "b.txt", "c.txt"]);
+
+    let (_, body) = send(&app, get("/scans?sort=file_name&order=desc")).await;
+    assert_eq!(names(&body), ["c.txt", "b.txt", "A.txt"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_sorts_by_file_size(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "big.txt", b"xxxxxxxxxx").await;
+    upload(&app, "small.txt", b"x").await;
+    upload(&app, "mid.txt", b"xxxxx").await;
+
+    let (_, body) = send(&app, get("/scans?sort=file_size&order=asc")).await;
+    assert_eq!(names(&body), ["small.txt", "mid.txt", "big.txt"]);
+
+    let (_, body) = send(&app, get("/scans?sort=file_size&order=desc")).await;
+    assert_eq!(names(&body), ["big.txt", "mid.txt", "small.txt"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_sorts_by_severity_score(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "hello.txt", b"nothing suspicious here").await;
+    upload(&app, "eicar.com", EICAR).await;
+
+    let (_, body) = send(&app, get("/scans?sort=severity_score&order=desc")).await;
+    assert_eq!(names(&body), ["eicar.com", "hello.txt"]);
+
+    let (_, body) = send(&app, get("/scans?sort=severity_score&order=asc")).await;
+    assert_eq!(names(&body), ["hello.txt", "eicar.com"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_pages_never_overlap(pool: PgPool) {
+    let app = test_app(pool);
+    for n in 1..=5 {
+        upload(
+            &app,
+            &format!("f{n}.txt"),
+            format!("content {n}").as_bytes(),
+        )
+        .await;
+    }
+
+    let page = |offset: u32| format!("/scans?sort=file_name&order=asc&limit=2&offset={offset}");
+
+    let (_, headers, body) = send_with_headers(&app, get(&page(0))).await;
+    assert_eq!(names(&body), ["f1.txt", "f2.txt"]);
+    assert_eq!(total_count(&headers), "5");
+
+    let (_, _, body) = send_with_headers(&app, get(&page(2))).await;
+    assert_eq!(names(&body), ["f3.txt", "f4.txt"]);
+
+    let (_, _, body) = send_with_headers(&app, get(&page(4))).await;
+    assert_eq!(names(&body), ["f5.txt"]);
+
+    // Past the last page: nothing to show, but the total is still reported.
+    let (status, headers, _) = send_with_headers(&app, get(&page(10))).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(total_count(&headers), "5");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_filters_by_severity(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "hello.txt", b"nothing suspicious here").await;
+    upload(&app, "eicar.com", EICAR).await;
+
+    let (_, headers, body) = send_with_headers(&app, get("/scans?severity=high")).await;
+    assert_eq!(names(&body), ["eicar.com"]);
+    assert_eq!(total_count(&headers), "1");
+
+    let (_, _, body) = send_with_headers(&app, get("/scans?severity=clean")).await;
+    assert_eq!(names(&body), ["hello.txt"]);
+
+    let (status, headers, _) = send_with_headers(&app, get("/scans?severity=critical")).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(total_count(&headers), "0");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_filters_by_status(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "a.txt", b"first").await;
+    upload(&app, "b.txt", b"second").await;
+
+    let (_, headers, body) = send_with_headers(&app, get("/scans?status=completed")).await;
+    assert_eq!(body.as_array().unwrap().len(), 2);
+    assert_eq!(total_count(&headers), "2");
+
+    let (status, headers, _) = send_with_headers(&app, get("/scans?status=failed")).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(total_count(&headers), "0");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_searches_the_file_name(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "report-a.pdf", b"one").await;
+    upload(&app, "Report-b.txt", b"two").await;
+    upload(&app, "notes.txt", b"three").await;
+
+    // Case does not matter, and the text can be anywhere in the name.
+    let (_, headers, body) =
+        send_with_headers(&app, get("/scans?q=report&sort=file_name&order=asc")).await;
+    assert_eq!(names(&body), ["report-a.pdf", "Report-b.txt"]);
+    assert_eq!(total_count(&headers), "2");
+
+    let (_, _, body) = send_with_headers(&app, get("/scans?q=NOTES")).await;
+    assert_eq!(names(&body), ["notes.txt"]);
+
+    // A blank search is the same as no search.
+    let (_, headers, _) = send_with_headers(&app, get("/scans?q=%20%20")).await;
+    assert_eq!(total_count(&headers), "3");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_search_treats_wildcards_as_plain_text(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "100%.txt", b"one").await;
+    upload(&app, "1000.txt", b"two").await;
+    upload(&app, "a_b.txt", b"three").await;
+    upload(&app, "axb.txt", b"four").await;
+
+    // %25 is an encoded %: it must match a real percent sign, not "anything".
+    let (_, _, body) = send_with_headers(&app, get("/scans?q=100%25")).await;
+    assert_eq!(names(&body), ["100%.txt"]);
+
+    // _ must match a real underscore, not "any single character".
+    let (_, _, body) = send_with_headers(&app, get("/scans?q=a_b")).await;
+    assert_eq!(names(&body), ["a_b.txt"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn list_scans_combines_filters_sort_and_paging(pool: PgPool) {
+    let app = test_app(pool);
+    upload(&app, "eicar-1.com", EICAR).await;
+    upload(&app, "eicar-2.com", EICAR).await;
+    upload(&app, "eicar-3.com", EICAR).await;
+    upload(&app, "eicar-note.txt", b"harmless text").await;
+
+    let (_, headers, body) = send_with_headers(
+        &app,
+        get("/scans?severity=high&q=eicar&sort=file_name&order=desc&limit=2"),
+    )
+    .await;
+
+    // Three scans match both filters; only the first two of them are on this page.
+    assert_eq!(names(&body), ["eicar-3.com", "eicar-2.com"]);
+    assert_eq!(total_count(&headers), "3");
+}

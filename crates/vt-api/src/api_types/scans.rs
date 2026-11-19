@@ -44,7 +44,7 @@ pub enum ScanConversionError {
     InvalidSeverityScore(i32),
 }
 
-fn status_to_db(status: ScanStatus) -> &'static str {
+pub(crate) fn status_to_db(status: ScanStatus) -> &'static str {
     match status {
         ScanStatus::Pending => "pending",
         ScanStatus::Processing => "processing",
@@ -63,7 +63,7 @@ fn status_from_db(value: &str) -> Result<ScanStatus, ScanConversionError> {
     }
 }
 
-fn severity_level_to_db(level: SeverityLevel) -> &'static str {
+pub(crate) fn severity_level_to_db(level: SeverityLevel) -> &'static str {
     match level {
         SeverityLevel::Clean => "clean",
         SeverityLevel::Low => "low",

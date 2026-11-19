@@ -2,19 +2,20 @@ use axum::{
     Json,
     extract::Path,
     extract::Query,
+    extract::rejection::QueryRejection,
     extract::{Multipart, State, multipart::MultipartRejection},
-    http::StatusCode,
+    http::{HeaderName, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, QueryBuilder};
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
-use vt_core::models::ScanReport;
+use vt_core::models::{ScanReport, ScanStatus, SeverityLevel};
 
-use crate::api_types::scans::ScanRow;
+use crate::api_types::scans::{ScanRow, severity_level_to_db, status_to_db};
 use crate::{
     error::{ApiError, ErrorResponse},
     state::AppState,
@@ -33,6 +34,58 @@ pub struct UploadForm {
 pub const DEFAULT_LIST_LIMIT: i64 = 100;
 /// Upper bound for `limit`, so one request cannot load the whole table.
 pub const MAX_LIST_LIMIT: i64 = 500;
+/// Longest search text taken into account for `q`.
+const MAX_SEARCH_LEN: usize = 100;
+/// Response header holding the number of scans that match the filters, all pages included.
+pub const TOTAL_COUNT_HEADER: &str = "x-total-count";
+
+/// Column used to sort `GET /scans`.
+#[derive(Debug, Clone, Copy, Default, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SortField {
+    /// Date of the scan. This is the default.
+    #[default]
+    ScannedAt,
+    /// File name, ignoring upper/lower case.
+    FileName,
+    /// File size in bytes.
+    FileSize,
+    /// Severity score from 0 to 100. Scans without a score come last.
+    SeverityScore,
+}
+
+impl SortField {
+    /// SQL to sort on. It comes from this fixed list and never from the request text,
+    /// so it can be written in the query without any risk of SQL injection.
+    fn sql(self) -> &'static str {
+        match self {
+            SortField::ScannedAt => "COALESCE(scanned_at, created_at)",
+            SortField::FileName => "LOWER(file_name)",
+            SortField::FileSize => "file_size",
+            SortField::SeverityScore => "severity_score",
+        }
+    }
+}
+
+/// Sort direction.
+#[derive(Debug, Clone, Copy, Default, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SortOrder {
+    /// Smallest or oldest first.
+    Asc,
+    /// Largest or newest first. This is the default.
+    #[default]
+    Desc,
+}
+
+impl SortOrder {
+    fn sql(self) -> &'static str {
+        match self {
+            SortOrder::Asc => "ASC",
+            SortOrder::Desc => "DESC",
+        }
+    }
+}
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -41,48 +94,144 @@ pub struct ListParams {
     pub limit: Option<i64>,
     /// Number of scans to skip, for pagination. Defaults to 0.
     pub offset: Option<i64>,
+    /// Column to sort by. Defaults to `scanned_at`.
+    pub sort: Option<SortField>,
+    /// Sort direction. Defaults to `desc`.
+    pub order: Option<SortOrder>,
+    /// Keep only the scans with this status.
+    pub status: Option<ScanStatus>,
+    /// Keep only the scans with this severity level.
+    pub severity: Option<SeverityLevel>,
+    /// Keep only the scans whose file name contains this text, ignoring upper/lower case.
+    pub q: Option<String>,
 }
 
-/// Liste l'historique des scans, du plus récent au plus ancien (paginé).
+/// Escapes backslash, `%` and `_` so that `ILIKE` matches the search text literally.
+fn escape_like(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            escaped.push('\\');
+        }
+        escaped.push(c);
+    }
+    escaped
+}
+
+/// Adds the `WHERE` part of the list query. The same filters are used to count and to list.
+fn push_filters(query: &mut QueryBuilder<Postgres>, params: &ListParams) {
+    // The first condition starts with WHERE, the next ones with AND.
+    let mut keyword = " WHERE ";
+
+    if let Some(status) = params.status {
+        query
+            .push(keyword)
+            .push("status = ")
+            .push_bind(status_to_db(status));
+        keyword = " AND ";
+    }
+    if let Some(level) = params.severity {
+        query
+            .push(keyword)
+            .push("severity_level = ")
+            .push_bind(severity_level_to_db(level));
+        keyword = " AND ";
+    }
+    if let Some(text) = params
+        .q
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        let text: String = text.chars().take(MAX_SEARCH_LEN).collect();
+        query
+            .push(keyword)
+            .push("file_name ILIKE ")
+            .push_bind(format!("%{}%", escape_like(&text)));
+    }
+}
+
+/// Liste l'historique des scans (paginé, trié et filtrable).
+///
+/// Le nombre total de scans correspondant aux filtres est renvoyé dans l'en-tête `X-Total-Count`.
 #[utoipa::path(
     get,
     path = "/scans",
     tag = "scans",
     params(ListParams),
     responses(
-        (status = 200, description = "Historique des scans", body = Vec<ScanReport>),
-        (status = 204, description = "Aucun scan enregistré"),
+        (
+            status = 200,
+            description = "Historique des scans",
+            body = Vec<ScanReport>,
+            headers(("X-Total-Count" = i64, description = "Nombre total de scans correspondant aux filtres"))
+        ),
+        (
+            status = 204,
+            description = "Aucun scan ne correspond",
+            headers(("X-Total-Count" = i64, description = "Nombre total de scans correspondant aux filtres"))
+        ),
+        (status = 400, description = "Paramètre de requête invalide", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
     )
 )]
 pub async fn list_scans(
     State(state): State<AppState>,
-    Query(params): Query<ListParams>,
+    query: Result<Query<ListParams>, QueryRejection>,
 ) -> Result<Response, ApiError> {
+    // A wrong value (unknown sort column, limit=abc, ...) becomes a JSON 400 like other errors.
+    let Query(params) = query?;
+
     let limit = params
         .limit
         .unwrap_or(DEFAULT_LIST_LIMIT)
         .clamp(1, MAX_LIST_LIMIT);
     let offset = params.offset.unwrap_or(0).max(0);
+    let sort = params.sort.unwrap_or_default();
+    let order = params.order.unwrap_or_default();
 
-    let rows = sqlx::query_as::<_, ScanRow>(
-        "SELECT * FROM scans ORDER BY created_at DESC LIMIT $1 OFFSET $2",
-    )
-    .bind(limit)
-    .bind(offset)
-    .fetch_all(&state.db)
-    .await?;
+    // Number of scans matching the filters, whatever the page: the web app needs it
+    // to know how many pages there are.
+    let mut count_query = QueryBuilder::<Postgres>::new("SELECT COUNT(*) FROM scans");
+    push_filters(&mut count_query, &params);
+    let total: i64 = count_query
+        .build_query_scalar::<i64>()
+        .fetch_one(&state.db)
+        .await?;
 
-    if rows.is_empty() {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    let mut list_query = QueryBuilder::<Postgres>::new("SELECT * FROM scans");
+    push_filters(&mut list_query, &params);
+    // The id is a last sort key: when many scans share the same value, pages never
+    // overlap and never skip a row.
+    list_query
+        .push(" ORDER BY ")
+        .push(sort.sql())
+        .push(" ")
+        .push(order.sql())
+        .push(" NULLS LAST, id LIMIT ")
+        .push_bind(limit)
+        .push(" OFFSET ")
+        .push_bind(offset);
+    let rows = list_query
+        .build_query_as::<ScanRow>()
+        .fetch_all(&state.db)
+        .await?;
 
-    let reports = rows
-        .into_iter()
-        .map(ScanReport::try_from)
-        .collect::<Result<Vec<_>, _>>()?;
+    let mut response = if rows.is_empty() {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        let reports = rows
+            .into_iter()
+            .map(ScanReport::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        Json(reports).into_response()
+    };
+    response.headers_mut().insert(
+        HeaderName::from_static(TOTAL_COUNT_HEADER),
+        HeaderValue::from(total),
+    );
 
-    Ok(Json(reports).into_response())
+    Ok(response)
 }
 async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
     let row = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans WHERE id = $1")
@@ -328,7 +477,7 @@ pub async fn delete_scan(
 
 #[cfg(test)]
 mod tests {
-    use super::safe_file_name;
+    use super::{SortField, SortOrder, escape_like, safe_file_name};
 
     #[test]
     fn keeps_plain_names() {
@@ -351,5 +500,30 @@ mod tests {
     fn removes_control_chars_and_truncates() {
         assert_eq!(safe_file_name("a\nb\0c.txt"), "abc.txt");
         assert_eq!(safe_file_name(&"x".repeat(1000)).chars().count(), 200);
+    }
+
+    #[test]
+    fn escape_like_protects_wildcards() {
+        assert_eq!(escape_like("report"), "report");
+        assert_eq!(escape_like("100%"), "100\\%");
+        assert_eq!(escape_like("a_b"), "a\\_b");
+        assert_eq!(escape_like(r"c:\dir"), r"c:\\dir");
+    }
+
+    #[test]
+    fn sort_defaults_to_newest_first() {
+        assert_eq!(
+            SortField::default().sql(),
+            "COALESCE(scanned_at, created_at)"
+        );
+        assert_eq!(SortOrder::default().sql(), "DESC");
+    }
+
+    #[test]
+    fn every_sort_field_has_a_fixed_sql_expression() {
+        assert_eq!(SortField::FileName.sql(), "LOWER(file_name)");
+        assert_eq!(SortField::FileSize.sql(), "file_size");
+        assert_eq!(SortField::SeverityScore.sql(), "severity_score");
+        assert_eq!(SortOrder::Asc.sql(), "ASC");
     }
 }

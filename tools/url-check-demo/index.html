@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ExampleBank - SECURITY DEMO, NOT A REAL SITE</title>
+
+  <!--
+    HARMLESS DEMO PAGE for the Virus RusTotal URL checker (university project).
+    It imitates the traits of a phishing page so the checker has something to detect.
+    It is not a real bank, nothing typed here is ever sent, and the script below only
+    writes a line to the browser console.
+
+    What the URL checker should flag on this page:
+      1. A login form that posts to another domain       (form action below)
+      2. Obfuscated JavaScript, eval(atob(...))          (script at the end of the body)
+      3. An automatic meta-refresh redirect              (the meta tag just below)
+      4. Phishing wording next to a password field       (text in the page)
+    It also lists a few links, so the "Indicators" card shows domains and an IP address.
+  -->
+
+  <!-- Refreshes after one hour, so nobody is redirected during a demo. -->
+  <meta http-equiv="refresh" content="3600;url=https://example.com/">
+
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f2f4f7; margin: 0; color: #1b2333; }
+    .banner { background: #b42318; color: #fff; padding: 0.9rem 1rem; text-align: center; font-weight: 700; }
+    main { max-width: 26rem; margin: 2rem auto; background: #fff; padding: 1.5rem; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+    h1 { margin-top: 0; }
+    .alert { background: #fff4e5; border-left: 4px solid #b7791f; padding: 0.7rem; }
+    label { display: block; margin: 0.8rem 0 0.2rem; font-size: 0.9rem; }
+    input { width: 100%; padding: 0.55rem; box-sizing: border-box; }
+    button { margin-top: 1rem; width: 100%; padding: 0.7rem; background: #1b4f9c; color: #fff; border: 0; border-radius: 6px; font-weight: 700; }
+    .small { font-size: 0.8rem; color: #5b6577; }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    SECURITY DEMO: a harmless fake page made for a university project (URL scanner).
+    Not a real bank. Do not enter any real information. Nothing is sent anywhere.
+  </div>
+
+  <main>
+    <h1>ExampleBank</h1>
+
+    <p class="alert">
+      Unusual activity was detected on your profile. Please verify your account now,
+      or your account has been suspended.
+    </p>
+
+    <!-- Posts to another domain on purpose; submitting is blocked by the handler below. -->
+    <form action="https://example.org/collect" method="post"
+          onsubmit="event.preventDefault(); alert('Demo only: nothing was sent.');">
+      <label for="user">Username</label>
+      <input id="user" type="text" name="user" autocomplete="off">
+
+      <label for="pass">Password</label>
+      <input id="pass" type="password" name="pass" autocomplete="off">
+
+      <button type="submit">Sign in to continue</button>
+    </form>
+
+    <p class="small">
+      Need help? <a href="https://example.net/help">Help centre</a> |
+      <a href="http://203.0.113.7/update">Update your payment details</a> |
+      <a href="https://cdn.example.org/terms">Terms</a>
+    </p>
+  </main>
+
+  <!-- Obfuscated on purpose. The base64 text decodes to: console.log("demo page") -->
+  <script>eval(atob("Y29uc29sZS5sb2coImRlbW8gcGFnZSIp"))</script>
+</body>
+</html>

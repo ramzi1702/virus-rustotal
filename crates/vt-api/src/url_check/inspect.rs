@@ -341,6 +341,38 @@ mod tests {
     }
 
     #[test]
+    fn the_demo_page_triggers_every_content_signal() {
+        // tools/url-check-demo/index.html is a harmless page made for the presentation.
+        // If the heuristics change, this test shows the demo page needs updating too.
+        let body = include_str!("../../../../tools/url-check-demo/index.html");
+        let page = PageData {
+            self_domain: "netlify.app",
+            body,
+            ..base()
+        };
+        let (sev, _, ind) = assess(&page);
+
+        for signal in ["another domain", "Obfuscated", "meta-refresh", "Phishing"] {
+            assert!(
+                sev.details.iter().any(|d| d.contains(signal)),
+                "the demo page no longer triggers: {signal}"
+            );
+        }
+        // 30 + 20 + 10 + 15 for the page, plus 6 for the missing headers: 81.
+        assert_eq!(sev.score, 81);
+        assert_eq!(sev.level, SeverityLevel::High);
+
+        // The links in the page fill the indicators card.
+        assert_eq!(ind.ips, vec!["203.0.113.7"]);
+        for domain in ["example.org", "example.net", "example.com"] {
+            assert!(
+                ind.domains.contains(&domain.to_string()),
+                "missing {domain}"
+            );
+        }
+    }
+
+    #[test]
     fn missing_headers_weigh_little_and_are_capped() {
         let header =
             |names: &[&str]| -> Vec<String> { names.iter().map(|s| s.to_string()).collect() };

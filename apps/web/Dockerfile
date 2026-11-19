@@ -21,7 +21,13 @@ LABEL org.opencontainers.image.title="vt-web" \
       org.opencontainers.image.description="virus-rustotal web interface (React)" \
       org.opencontainers.image.version="4.0.0" \
       org.opencontainers.image.licenses="MIT"
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Les modèles sont complétés au démarrage avec VT_API_ORIGIN (envsubst de l'image nginx)
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY nginx/security-headers.conf.template /etc/nginx/templates/snippets/security-headers.conf.template
+# (sortie : /etc/nginx/conf.d/snippets/security-headers.conf, inclus par default.conf)
+# Origine de l'API autorisée par la Content-Security-Policy (connect-src)
+ARG VITE_API_URL=http://localhost:9001
+ENV VT_API_ORIGIN=$VITE_API_URL
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \

@@ -15,7 +15,7 @@ use uuid::Uuid;
 use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
 use vt_core::models::{ScanReport, ScanStatus, SeverityLevel};
 
-use crate::api_types::scans::{ScanRow, severity_level_to_db, status_to_db};
+use crate::api_types::scans::{ScanRow, severity_level_to_db, status_to_db, strip_nul_chars};
 use crate::{
     error::{ApiError, ErrorResponse},
     state::AppState,
@@ -331,6 +331,21 @@ fn safe_file_name(raw: &str) -> String {
     }
 }
 
+/// Name of the temporary file the upload is written to: `upload`, plus the client's
+/// extension when it is short and plain ASCII letters/digits (`upload.pdf`).
+fn temp_file_name(client_name: &str) -> String {
+    let ext = client_name
+        .rsplit_once('.')
+        .map(|(_, ext)| ext)
+        .filter(|ext| {
+            !ext.is_empty() && ext.len() <= 10 && ext.chars().all(|c| c.is_ascii_alphanumeric())
+        });
+    match ext {
+        Some(ext) => format!("upload.{}", ext.to_ascii_lowercase()),
+        None => "upload".to_string(),
+    }
+}
+
 /// Envoie un fichier, l'analyse immédiatement et enregistre le rapport.
 #[utoipa::path(
     post,
@@ -364,7 +379,10 @@ pub async fn upload_file(
     // Stream the file to disk instead of buffering it in memory, and stop as soon as
     // it goes over the limit. On any error `temp_dir` is dropped with the partial file.
     let temp_dir = tempfile::tempdir().map_err(|e| ApiError::Internal(e.into()))?;
-    let temp_path = temp_dir.path().join(&original_name);
+    // The file on disk never takes the client's name: some names are valid for the
+    // client but not for this OS (`<`, `>`, `:` or `?` on Windows), which turned into
+    // a 500. Only a plain extension is kept, as vt-core uses it to recognise PDF/ZIP.
+    let temp_path = temp_dir.path().join(temp_file_name(&original_name));
     let mut file = tokio::fs::File::create(&temp_path)
         .await
         .map_err(|e| ApiError::Internal(e.into()))?;
@@ -396,6 +414,12 @@ pub async fn upload_file(
     .await
     .map_err(|e| ApiError::Internal(e.into()))?;
 
+    // The report names the file as the client sent it (cleaned), not as stored on disk.
+    let mut report = report;
+    report.file_name = original_name;
+
+    // PostgreSQL refuses NUL characters, and they have nothing to do in the report.
+    let report = strip_nul_chars(report).map_err(|e| ApiError::Internal(e.into()))?;
     let row = ScanRow::try_from(&report)?;
 
     sqlx::query_as::<_, ScanRow>(
@@ -477,7 +501,21 @@ pub async fn delete_scan(
 
 #[cfg(test)]
 mod tests {
-    use super::{SortField, SortOrder, escape_like, safe_file_name};
+    use super::{SortField, SortOrder, escape_like, safe_file_name, temp_file_name};
+
+    #[test]
+    fn temp_file_name_never_uses_the_client_name() {
+        assert_eq!(temp_file_name("report.PDF"), "upload.pdf");
+        assert_eq!(temp_file_name("archive.zip"), "upload.zip");
+        assert_eq!(
+            temp_file_name("<img src=x onerror=alert(1)>.txt"),
+            "upload.txt"
+        );
+        assert_eq!(temp_file_name("a.<script>"), "upload");
+        assert_eq!(temp_file_name("con"), "upload");
+        assert_eq!(temp_file_name("noext."), "upload");
+        assert_eq!(temp_file_name("x.verylongextension"), "upload");
+    }
 
     #[test]
     fn keeps_plain_names() {

@@ -36,6 +36,6 @@ Vite bakes it into the bundle at **build time**.
 
 ## Docker
 
-`Dockerfile` builds the app with Bun and serves `dist/` with unprivileged nginx on port 8080 (`nginx.conf`).
+`Dockerfile` builds the app with Bun and serves `dist/` with unprivileged nginx on port 8080 (`nginx/default.conf.template`). At startup nginx fills `${VT_API_ORIGIN}` (the API URL, from `VITE_API_URL`) into the Content-Security-Policy of `nginx/security-headers.conf.template`.
 nginx handles SPA fallback, caching of hashed assets and security headers.
 Build it through the root `compose.yml`.

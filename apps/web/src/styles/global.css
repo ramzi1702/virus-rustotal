@@ -512,3 +512,6 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 .auth { display: flex; flex-direction: column; gap: 1rem; max-width: 420px; }
 .auth__alt { margin: 0; color: var(--muted); }
+/* Check a URL page */
+.urlcheck { display: flex; flex-direction: column; gap: 0.5rem; }
+.urlcheck .detail { margin-top: 0.5rem; }

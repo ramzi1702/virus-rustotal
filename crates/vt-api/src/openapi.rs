@@ -14,7 +14,8 @@ use vt_core::models::{
 };
 
 use crate::error::ErrorResponse;
-use crate::routes::{auth, health, scans};
+use crate::routes::{auth, health, scans, urls};
+use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -34,6 +35,7 @@ use crate::routes::{auth, health, scans};
         scans::get_scan,
         scans::delete_scan,
         scans::get_scan_correlations,
+        urls::check_url_route,
     ),
     components(schemas(
         auth::RegisterRequest,
@@ -43,6 +45,10 @@ use crate::routes::{auth, health, scans};
         scans::UploadForm,
         scans::SortField,
         scans::SortOrder,
+        urls::CheckUrlRequest,
+        UrlReport,
+        SecurityHeaders,
+        Indicators,
         ErrorResponse,
         ScanReport,
         ScanStatus,
@@ -66,6 +72,7 @@ use crate::routes::{auth, health, scans};
         (name = "health", description = "État du serveur"),
         (name = "scans", description = "Upload, historique et rapports de scan"),
         (name = "auth", description = "Comptes : inscription, connexion, session"),
+        (name = "urls", description = "Analyse d'URL"),
     ),
     modifiers(&SecurityAddon)
 )]

@@ -9,6 +9,7 @@ import type {
   UploadScanResponse,
 } from "../types/api";
 import type { LoginResponse, User } from "../types/auth";
+import type { UrlReport } from "../types/url";
 import { getToken, notifyUnauthorized } from "./auth";
 
 // Set at build time by Vite from VITE_API_URL. Falls back to the local API port.
@@ -170,4 +171,17 @@ export async function logoutAccount(): Promise<void> {
 export async function getMe(): Promise<User> {
   const user = await request<User>("/auth/me");
   return user as User;
+}
+
+/**
+ * POST /urls/check - inspects a website without running it and returns its report.
+ * The backend fetches the page; the browser only sends the address.
+ */
+export async function checkUrl(url: string): Promise<UrlReport> {
+  const report = await request<UrlReport>("/urls/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  return report as UrlReport;
 }

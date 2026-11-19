@@ -5,11 +5,13 @@ export default function Sidebar({ open }: { open: boolean }) {
   const { pathname } = useLocation();
   const onUpload = pathname === "/scans/upload";
   const { user, loading, logout } = useAuth();
+  const onUrls = pathname.startsWith("/urls");
 
   const links = [
     // Active on /scans and /scans/:id, but not on /scans/upload
     { to: "/scans", label: "Scans", active: pathname.startsWith("/scans") && !onUpload },
     { to: "/scans/upload", label: "Upload", active: onUpload },
+    { to: "/urls", label: "Check a URL", active: onUrls },
   ];
 
   return (

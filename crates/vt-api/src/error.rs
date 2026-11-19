@@ -51,6 +51,15 @@ pub enum ApiError {
     /// Too many failed logins for this email: wait before trying again.
     #[error("too many failed attempts, try again later")]
     TooManyAttempts { retry_after_secs: u64 },
+    /// The URL to check is not a usable http/https address.
+    #[error("invalid URL: {0}")]
+    InvalidUrl(String),
+    /// The URL resolves to a private or internal address (SSRF guard).
+    #[error("this address is not allowed")]
+    BlockedAddress,
+    /// The target website could not be reached.
+    #[error("could not reach the website: {0}")]
+    Fetch(String),
     #[error("a scan with this identifier already exists")]
     Conflict,
     #[error("scan not found")]
@@ -105,6 +114,11 @@ impl IntoResponse for ApiError {
             }
             ApiError::EmailTaken => (StatusCode::CONFLICT, self.to_string()),
             ApiError::TooManyAttempts { .. } => (StatusCode::TOO_MANY_REQUESTS, self.to_string()),
+            ApiError::InvalidUrl(_) | ApiError::BlockedAddress => {
+                (StatusCode::BAD_REQUEST, self.to_string())
+            }
+            // The request was valid but the outside site did not answer: upstream failure.
+            ApiError::Fetch(_) => (StatusCode::BAD_GATEWAY, self.to_string()),
         };
 
         let mut response = (status, Json(json!({ "error": message }))).into_response();

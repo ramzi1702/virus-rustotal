@@ -140,6 +140,7 @@ In Docker, compose provides the variables.
 | `POST` | `/auth/login` | Log in, returns a session token (`Authorization: Bearer <token>`) | `200`, `401` wrong credentials, `429` too many failures |
 | `POST` | `/auth/logout` | End the current session | `204`, `401` |
 | `GET` | `/auth/me` | The signed-in account | `200`, `401` |
+| `POST` | `/urls/check` | Inspect a website without running it (body `{"url"}`) | `200` report, `400` bad/blocked URL, `502` unreachable |
 
 The uploaded file name is reduced to a safe base name: any path in it is discarded.
 

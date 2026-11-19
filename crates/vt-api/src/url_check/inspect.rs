@@ -201,7 +201,9 @@ pub fn assess(page: &PageData) -> (ScanSeverity, SecurityHeaders, Indicators) {
         missing_core.push("strict-transport-security");
     }
     if !missing_core.is_empty() {
-        let points = (missing_core.len() as u32 * 4).min(16);
+        // A hardening gap, not a sign of danger: it weighs little and is capped, so it
+        // never drowns out the real threat signals below.
+        let points = (missing_core.len() as u32 * 2).min(6);
         score += points;
         details.push(format!(
             "Missing security headers: {} (+{points})",
@@ -296,8 +298,8 @@ mod tests {
             ..base()
         };
         let (sev, headers, _) = assess(&page);
-        // 15 (no https) + 12 (three core headers missing; HSTS not counted over http)
-        assert_eq!(sev.score, 27);
+        // 15 (no https) + 6 (three core headers missing: 3 x 2, HSTS not counted over http)
+        assert_eq!(sev.score, 21);
         assert_eq!(sev.level, SeverityLevel::Low);
         assert_eq!(headers.missing.len(), 5);
         assert!(headers.present.is_empty());
@@ -336,6 +338,31 @@ mod tests {
         let (sev, _, _) = assess(&page);
         assert!(sev.details.iter().any(|d| d.contains("Obfuscated")));
         assert!(sev.details.iter().any(|d| d.contains("meta-refresh")));
+    }
+
+    #[test]
+    fn missing_headers_weigh_little_and_are_capped() {
+        let header =
+            |names: &[&str]| -> Vec<String> { names.iter().map(|s| s.to_string()).collect() };
+
+        // HTTPS, nothing set: four headers missing (three core + HSTS) -> 4 x 2 = 8, capped at 6.
+        let none = PageData { ..base() };
+        assert_eq!(assess(&none).0.score, 6);
+
+        // Only HSTS missing -> 2 points.
+        let almost = header(&[
+            "content-security-policy",
+            "x-frame-options",
+            "x-content-type-options",
+        ]);
+        let page = PageData {
+            header_names: &almost,
+            ..base()
+        };
+        assert_eq!(assess(&page).0.score, 2);
+
+        // Missing headers alone can never push a site past "low".
+        assert_eq!(assess(&none).0.level, SeverityLevel::Low);
     }
 
     #[test]
@@ -395,8 +422,8 @@ mod tests {
             ..base()
         };
         let (sev, _, _) = assess(&page);
-        // 15 + 25 + 15 + 10 + 12 (missing core headers over http) = 77
-        assert_eq!(sev.score, 77);
+        // 15 + 25 + 15 + 10 + 6 (missing core headers over http) = 71
+        assert_eq!(sev.score, 71);
         assert_eq!(sev.level, SeverityLevel::High);
     }
 

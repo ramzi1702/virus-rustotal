@@ -162,6 +162,61 @@ async fn invalid_scan_id_is_rejected() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
+#[tokio::test]
+async fn list_with_unknown_sort_column_is_json_400() {
+    let (status, body) = send(&router_without_db(), get("/scans?sort=password")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(
+        json(&body)["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid query parameters"),
+    );
+}
+
+#[tokio::test]
+async fn list_with_unknown_status_is_400() {
+    let (status, _) = send(&router_without_db(), get("/scans?status=done")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn list_with_unknown_severity_is_400() {
+    let (status, _) = send(&router_without_db(), get("/scans?severity=scary")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn list_with_unknown_order_is_400() {
+    let (status, _) = send(&router_without_db(), get("/scans?order=sideways")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn list_with_non_numeric_limit_is_json_400() {
+    let (status, body) = send(&router_without_db(), get("/scans?limit=abc")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(json(&body)["error"].is_string());
+}
+
+#[tokio::test]
+async fn cors_lets_the_browser_read_the_total_count_header() {
+    let req = Request::get("/health")
+        .header(header::ORIGIN, "http://localhost:5173")
+        .body(Body::empty())
+        .unwrap();
+    let res = router_without_db().oneshot(req).await.unwrap();
+
+    let exposed = res
+        .headers()
+        .get(header::ACCESS_CONTROL_EXPOSE_HEADERS)
+        .expect("the response should list the exposed headers")
+        .to_str()
+        .unwrap()
+        .to_lowercase();
+    assert!(exposed.contains("x-total-count"));
+}
+
 // ---------- With database (make test-db) ----------
 
 #[sqlx::test(migrations = "../../migrations")]

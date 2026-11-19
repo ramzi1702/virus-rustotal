@@ -32,6 +32,8 @@ use crate::routes::{health, scans};
     ),
     components(schemas(
         scans::UploadForm,
+        scans::SortField,
+        scans::SortOrder,
         ErrorResponse,
         ScanReport,
         ScanStatus,

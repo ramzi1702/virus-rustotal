@@ -24,3 +24,10 @@ vt-core = { path = "crates/vt-core" }
 
 [profile.dev]
 debug = "line-tables-only"
+
+# Argon2 is slow on purpose. Unoptimised, one password hash takes seconds in a debug build,
+# which would make every login and every test crawl.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

@@ -24,6 +24,10 @@ The main README lists all the environment variables.
 | `GET` | `/scans/{id}` | One report, `404` if unknown |
 | `DELETE` | `/scans/{id}` | `204`, or `404` if unknown |
 | `GET` | `/scans/{id}/correlations?min_score=` | Similar completed scans (default `min_score` 30) |
+| `POST` | `/auth/register` | Create an account. Body `{"name","email","password"}`; the password (8 to 128 characters) is stored as an Argon2id hash. `201`, `400` invalid input, `409` email already used |
+| `POST` | `/auth/login` | Body `{"email","password"}`. Returns `{"token","expires_at","user"}`: send the token as `Authorization: Bearer <token>`. `401` wrong email or password (the same message for both), `429` after 5 failed attempts for an email |
+| `POST` | `/auth/logout` | Ends the session of the token. `204`, `401` without a token |
+| `GET` | `/auth/me` | The signed-in account. `401` if the token is missing, unknown or expired |
 
 Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.
 

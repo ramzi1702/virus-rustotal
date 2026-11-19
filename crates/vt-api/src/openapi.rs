@@ -4,7 +4,8 @@
 //! Pour documenter une nouvelle route : ajouter `#[utoipa::path(...)]` sur le
 //! handler, puis l'ajouter dans `paths(...)` ci-dessous.
 
-use utoipa::OpenApi;
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::{Modify, OpenApi};
 use vt_core::correlation::Correlation;
 use vt_core::models::{
     BinaryMetadata, BinarySection, FileHashes, FileMetadata, FormatMetadata, ImageMetadata,
@@ -13,7 +14,7 @@ use vt_core::models::{
 };
 
 use crate::error::ErrorResponse;
-use crate::routes::{health, scans};
+use crate::routes::{auth, health, scans};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -24,6 +25,10 @@ use crate::routes::{health, scans};
     ),
     paths(
         health::health_check,
+        auth::register,
+        auth::login,
+        auth::logout,
+        auth::me,
         scans::upload_file,
         scans::list_scans,
         scans::get_scan,
@@ -31,6 +36,10 @@ use crate::routes::{health, scans};
         scans::get_scan_correlations,
     ),
     components(schemas(
+        auth::RegisterRequest,
+        auth::LoginRequest,
+        auth::UserResponse,
+        auth::LoginResponse,
         scans::UploadForm,
         scans::SortField,
         scans::SortOrder,
@@ -56,6 +65,28 @@ use crate::routes::{health, scans};
     tags(
         (name = "health", description = "État du serveur"),
         (name = "scans", description = "Upload, historique et rapports de scan"),
-    )
+        (name = "auth", description = "Comptes : inscription, connexion, session"),
+    ),
+    modifiers(&SecurityAddon)
 )]
 pub struct ApiDoc;
+
+/// Declares the `bearer` scheme used by the routes that need a signed-in user, so that
+/// Swagger UI offers an Authorize button.
+struct SecurityAddon;
+
+impl Modify for SecurityAddon {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        if let Some(components) = openapi.components.as_mut() {
+            components.add_security_scheme(
+                "bearer",
+                SecurityScheme::Http(
+                    HttpBuilder::new()
+                        .scheme(HttpAuthScheme::Bearer)
+                        .description(Some("Token returned by POST /auth/login"))
+                        .build(),
+                ),
+            );
+        }
+    }
+}

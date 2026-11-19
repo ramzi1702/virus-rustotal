@@ -3,6 +3,7 @@
 
 pub mod api_types;
 pub mod app;
+pub mod auth;
 pub mod config;
 pub mod cors;
 pub mod db;

@@ -265,6 +265,18 @@ a { color: var(--accent); }
 .badge--status-pending::before { color: var(--low); }
 .badge--status-failed { color: var(--critical) !important; }
 
+/* A scan still running: the dot becomes a small spinner */
+.badge.badge--status-pending::before,
+.badge.badge--status-processing::before {
+  box-sizing: border-box;
+  background: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* Severity is the verdict: filled and loud */
 .badge--severity-clean { background: color-mix(in srgb, var(--clean) 14%, transparent); color: var(--clean); }
 .badge--severity-low { background: color-mix(in srgb, var(--low) 16%, transparent); color: var(--low); }
@@ -323,6 +335,68 @@ a { color: var(--accent); }
   .button { color: var(--ink); }
 }
 
+/* Scan detail page */
+.detail { display: flex; flex-direction: column; gap: 1rem; max-width: 860px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+.card h3, .alert h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.card p:last-child, .alert p:last-child { margin-bottom: 0; }
+
+.detail__header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; }
+.detail__title { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.detail__meta { flex-basis: 100%; margin: 0; font-size: 0.9rem; }
+
+.verdict { display: flex; align-items: center; gap: 1rem; }
+.verdict__score { color: var(--muted); }
+.verdict__score strong { color: var(--text); font-family: var(--mono); }
+.verdict__details { margin: 0.75rem 0 0; padding-left: 1.2rem; }
+
+/* Label / value pairs (hashes): values are long, so they wrap anywhere */
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0; }
+.kv dt { color: var(--muted); font-size: 0.85rem; }
+.kv dd { margin: 0; font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.plain-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
+.plain-list code { overflow-wrap: anywhere; }
+
+/* Failed scan: same red as .error, with room for a title */
+.alert { border-radius: var(--radius); padding: 1rem 1.25rem; }
+.alert--error {
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 8%, var(--surface));
+  border-left: 3px solid var(--critical);
+}
+.alert--error p { color: var(--text); overflow-wrap: anywhere; }
+
+/* Pending / processing scan */
+.progress-state { display: flex; align-items: center; gap: 0.9rem; }
+.progress-state p { margin: 0; }
+.progress-state .button { margin-top: 0.6rem; }
+.spinner {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .badge--status-pending::before,
+  .badge--status-processing::before { animation-duration: 3s; }
+}
+
+@media (max-width: 600px) {
+  .kv { grid-template-columns: 1fr; gap: 0.1rem; }
+  .kv dd { margin-bottom: 0.4rem; }
+}
+
 code { font-family: var(--mono); font-size: 0.9em; }
 
 /* On phones, keep only file, severity and size so the verdict stays visible */
@@ -332,3 +406,82 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .table th:nth-child(6), .table td:nth-child(6) { display: none; }
   .table th, .table td { padding: 0.7rem 0.75rem; }
 }
+
+/* Simple / advanced switch on the scan page */
+.toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.toggle__option {
+  padding: 0.45rem 1rem;
+  border: none;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.toggle__option + .toggle__option { border-left: 1px solid var(--border); }
+.toggle__option--active { background: var(--accent); color: #fff; font-weight: 700; }
+.toggle__option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Format details */
+.card h4 { margin: 1rem 0 0.5rem; font-size: 0.9rem; color: var(--muted); }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.mini-table th,
+.mini-table td {
+  text-align: left;
+  padding: 0.4rem 1rem 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.mini-table th { color: var(--muted); font-weight: 700; }
+.mini-table td { font-family: var(--mono); }
+.mini-table tbody tr:last-child td { border-bottom: none; }
+.entropy--high { color: var(--high); font-weight: 700; }
+
+.fold { margin-top: 0.9rem; }
+.fold summary { cursor: pointer; font-weight: 700; }
+.fold .plain-list { margin-top: 0.5rem; }
+.scroll-list { max-height: 14rem; overflow-y: auto; }
+
+/* YARA rule metadata */
+.meta-list { margin: 0.2rem 0 0.4rem 1rem; padding: 0; list-style: none; font-size: 0.85rem; }
+
+/* Scan history: search, filters and paging */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
+.field--grow { flex: 1 1 14rem; }
+.field input,
+.field select {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.field input:focus-visible,
+.field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.button--ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.button--ghost:hover:not(:disabled) { background: var(--accent-soft); color: var(--text); }
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.pagination p { margin: 0; }
+.pagination__buttons { display: flex; align-items: center; gap: 0.75rem; }

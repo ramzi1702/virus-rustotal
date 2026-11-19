@@ -475,6 +475,14 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .button--ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .button--ghost:hover:not(:disabled) { background: var(--accent-soft); color: var(--text); }
 
+/* Search and Clear: same height as the fields, on the same line as them.
+   .button is pinned to the top of its row (it was made for the upload form),
+   which lifted these two buttons above the fields. */
+.toolbar input[type="search"],
+.toolbar select,
+.toolbar .button { height: 2.5rem; }
+.toolbar .button { align-self: flex-end; padding-block: 0; }
+
 .pagination {
   display: flex;
   flex-wrap: wrap;

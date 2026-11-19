@@ -8,6 +8,7 @@ import type {
   ScanPage,
   UploadScanResponse,
 } from "../types/api";
+import type { UrlReport } from "../types/url";
 
 // Set at build time by Vite from VITE_API_URL. Falls back to the local API port.
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:9001";
@@ -119,4 +120,17 @@ export async function uploadScan(file: File): Promise<UploadScanResponse> {
 
   // A successful upload always returns the created report (HTTP 201 with a body).
   return report as UploadScanResponse;
+}
+
+/**
+ * POST /urls/check - inspects a website without running it and returns its report.
+ * The backend fetches the page; the browser only sends the address.
+ */
+export async function checkUrl(url: string): Promise<UrlReport> {
+  const report = await request<UrlReport>("/urls/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  return report as UrlReport;
 }

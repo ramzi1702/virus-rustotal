@@ -24,6 +24,7 @@ The main README lists all the environment variables.
 | `GET` | `/scans/{id}` | One report, `404` if unknown |
 | `DELETE` | `/scans/{id}` | `204`, or `404` if unknown |
 | `GET` | `/scans/{id}/correlations?min_score=` | Similar completed scans (default `min_score` 30) |
+| `POST` | `/urls/check` | Inspect a website without running it. Body `{"url"}`. Returns a report (score, security headers, redirect chain, indicators). `400` bad URL or an internal address refused (SSRF guard), `502` site unreachable |
 
 Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.
 

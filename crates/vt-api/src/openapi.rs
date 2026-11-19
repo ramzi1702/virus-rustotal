@@ -13,7 +13,8 @@ use vt_core::models::{
 };
 
 use crate::error::ErrorResponse;
-use crate::routes::{health, scans};
+use crate::routes::{health, scans, urls};
+use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -29,11 +30,16 @@ use crate::routes::{health, scans};
         scans::get_scan,
         scans::delete_scan,
         scans::get_scan_correlations,
+        urls::check_url_route,
     ),
     components(schemas(
         scans::UploadForm,
         scans::SortField,
         scans::SortOrder,
+        urls::CheckUrlRequest,
+        UrlReport,
+        SecurityHeaders,
+        Indicators,
         ErrorResponse,
         ScanReport,
         ScanStatus,
@@ -56,6 +62,7 @@ use crate::routes::{health, scans};
     tags(
         (name = "health", description = "État du serveur"),
         (name = "scans", description = "Upload, historique et rapports de scan"),
+        (name = "urls", description = "Analyse d'URL"),
     )
 )]
 pub struct ApiDoc;

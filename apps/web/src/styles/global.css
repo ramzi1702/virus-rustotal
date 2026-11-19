@@ -493,3 +493,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .pagination p { margin: 0; }
 .pagination__buttons { display: flex; align-items: center; gap: 0.75rem; }
+
+/* Check a URL page */
+.urlcheck { display: flex; flex-direction: column; gap: 0.5rem; }
+.urlcheck .detail { margin-top: 0.5rem; }

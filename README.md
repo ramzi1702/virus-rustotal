@@ -136,6 +136,7 @@ In Docker, compose provides the variables.
 | `GET` | `/scans/{id}` | Get one report | `200`, `404` |
 | `DELETE` | `/scans/{id}` | Delete a report | `204`, `404` |
 | `GET` | `/scans/{id}/correlations?min_score=` | Similar scans (default `min_score` 30) | `200` array, `404` |
+| `POST` | `/urls/check` | Inspect a website without running it (body `{"url"}`) | `200` report, `400` bad/blocked URL, `502` unreachable |
 
 The uploaded file name is reduced to a safe base name: any path in it is discarded.
 

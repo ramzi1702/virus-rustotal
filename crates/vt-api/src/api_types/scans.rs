@@ -84,6 +84,36 @@ fn severity_level_from_db(value: &str) -> Result<SeverityLevel, ScanConversionEr
     }
 }
 
+/// Removes every NUL character (`\u{0}`) from the text of a report.
+///
+/// Files are attacker-controlled: a PDF title or a string pulled out of a binary can
+/// contain NUL, and PostgreSQL refuses it in both `TEXT` and `JSONB` columns, which
+/// turned such an upload into a 500. The report goes through JSON so that every
+/// string is cleaned, including those nested in the metadata and YARA matches.
+pub fn strip_nul_chars(report: ScanReport) -> Result<ScanReport, serde_json::Error> {
+    fn clean(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::String(s) if s.contains('\0') => s.retain(|c| c != '\0'),
+            serde_json::Value::Array(items) => items.iter_mut().for_each(clean),
+            serde_json::Value::Object(map) => {
+                let dirty_keys: Vec<String> =
+                    map.keys().filter(|k| k.contains('\0')).cloned().collect();
+                for key in dirty_keys {
+                    if let Some(v) = map.remove(&key) {
+                        map.insert(key.replace('\0', ""), v);
+                    }
+                }
+                map.values_mut().for_each(clean);
+            }
+            _ => {}
+        }
+    }
+
+    let mut value = serde_json::to_value(report)?;
+    clean(&mut value);
+    serde_json::from_value(value)
+}
+
 impl TryFrom<&ScanReport> for ScanRow {
     type Error = ScanConversionError;
 

@@ -1,6 +1,7 @@
 use axum::{
     Router,
     extract::DefaultBodyLimit,
+    middleware,
     routing::{get, post},
 };
 use utoipa::OpenApi;
@@ -14,6 +15,7 @@ use crate::routes::{
 use crate::state::AppState;
 
 use crate::cors::cors_layer_from_env;
+use crate::security::{MAX_CONCURRENT_UPLOADS, security_headers, upload_limiter};
 
 /// Room left on top of `MAX_UPLOAD_BYTES` for the multipart framing (boundaries,
 /// part headers, extra form fields), so a file of exactly the limit still fits in the
@@ -31,7 +33,9 @@ pub fn app(state: AppState) -> Router {
     let scans_routes = Router::new()
         .route(
             "/scans/upload",
-            post(upload_file).layer(DefaultBodyLimit::max(body_limit)),
+            post(upload_file)
+                .layer(DefaultBodyLimit::max(body_limit))
+                .layer(middleware::from_fn(upload_limiter(MAX_CONCURRENT_UPLOADS))),
         )
         .route("/scans", get(list_scans))
         .route("/scans/{id}", get(get_scan).delete(delete_scan))
@@ -42,5 +46,7 @@ pub fn app(state: AppState) -> Router {
         .with_state(state)
         // VR-53 : Swagger UI sur /swagger-ui/, spec sur /api-docs/openapi.json
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
+        // VR-113 : en-têtes de sécurité sur toutes les réponses
+        .layer(middleware::from_fn(security_headers))
         .layer(cors_layer_from_env())
 }

@@ -27,7 +27,8 @@ export default function UploadPage() {
     setError(null);
     try {
       const report = await uploadScan(file);
-      // Scan done: jump to its detail page to show the result.
+      // Go to the detail page whatever the status: it shows completed and failed scans,
+      // and keeps refreshing one that is still pending or processing.
       navigate(`/scans/${report.id}`);
     } catch (err) {
       setError((err as Error).message);

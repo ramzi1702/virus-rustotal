@@ -102,10 +102,13 @@ export function hasActiveFilters(filters: HistoryFilters): boolean {
 
 /**
  * Number of settings in the "Filters" panel that differ from the default:
- * status, severity and sort order. The search text is not counted, it stays visible.
+ * "My scans", status, severity and sort order. The search text is not counted,
+ * it stays visible. (Unlike hasActiveFilters, "My scans" counts here: it is a
+ * setting in the panel, and the panel must open to show it.)
  */
 export function activeFilterCount(filters: HistoryFilters): number {
   let count = 0;
+  if (filters.mine) count += 1;
   if (filters.status !== "") count += 1;
   if (filters.severity !== "") count += 1;
   if (filters.sort !== DEFAULT_SORT || filters.order !== DEFAULT_ORDER) count += 1;

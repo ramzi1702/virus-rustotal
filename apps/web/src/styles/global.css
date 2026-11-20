@@ -558,8 +558,8 @@ code { font-family: var(--mono); font-size: 0.9em; }
     gap: 0.6rem;
   }
   .toolbar__filters .field select { width: 100%; }
-  /* Sort labels are long: give the sort menu the full row. */
-  .toolbar__filters .field:last-child { grid-column: 1 / -1; }
+  /* Sort labels are long: when it would sit alone, give it the full row. */
+  .toolbar__filters .field:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 .pagination {
@@ -573,7 +573,6 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .pagination p { margin: 0; }
 .pagination__buttons { display: flex; align-items: center; gap: 0.75rem; }
 
-<<<<<<< HEAD
 /* Account area in the sidebar, and the log in / sign up forms */
 .account { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ink-soft); }
 .account__name { margin: 0; padding: 0 0.75rem; font-weight: 700; overflow-wrap: anywhere; }
@@ -595,7 +594,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 /* Check a URL page */
 .urlcheck { display: flex; flex-direction: column; gap: 0.5rem; }
 .urlcheck .detail { margin-top: 0.5rem; }
-=======
+
 /* ---- Small screens and touch (VR-66) ---------------------------------- */
 
 /* The drop area does not need that much air on a phone. */
@@ -615,4 +614,3 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .toolbar__toggle,
   .pagination .button { min-height: 44px; }
 }
->>>>>>> vt-web

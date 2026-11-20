@@ -22,7 +22,6 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-<<<<<<< HEAD
 export default function ScansToolbar({
   filters,
   canFilterMine,
@@ -30,15 +29,12 @@ export default function ScansToolbar({
   onChange,
   onClear,
 }: Props) {
-=======
-export default function ScansToolbar({ filters, canClear, onChange, onClear }: Props) {
-  // On narrow screens Status, Severity and Sort fold into a "Filters" panel (CSS hides
-  // the toggle on wider ones). It starts open when one of them is already set, so a
-  // filtered list never hides why it is filtered.
+  // On narrow screens Show, Status, Severity and Sort fold into a "Filters" panel (CSS
+  // hides the toggle on wider ones). It starts open when one of them is already set, so
+  // a filtered list never hides why it is filtered.
   const activeCount = activeFilterCount(filters);
   const [filtersOpen, setFiltersOpen] = useState(activeCount > 0);
 
->>>>>>> vt-web
   // The search text is applied when the form is sent (Enter or the button),
   // not on every key press, so the list does not reload while typing.
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -61,35 +57,6 @@ export default function ScansToolbar({ filters, canClear, onChange, onClear }: P
         />
       </label>
 
-<<<<<<< HEAD
-      {canFilterMine && (
-        <label className="field">
-          <span>Show</span>
-          <select
-            value={filters.mine ? "mine" : "all"}
-            onChange={(event) => onChange({ mine: event.target.value === "mine" })}
-          >
-            <option value="all">All scans</option>
-            <option value="mine">My scans</option>
-          </select>
-        </label>
-      )}
-
-      <label className="field">
-        <span>Status</span>
-        <select
-          value={filters.status}
-          onChange={(event) => onChange({ status: event.target.value as HistoryFilters["status"] })}
-        >
-          <option value="">All</option>
-          {SCAN_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_LABELS[status]}
-            </option>
-          ))}
-        </select>
-      </label>
-=======
       <button
         type="button"
         className="button button--ghost toolbar__toggle"
@@ -99,12 +66,24 @@ export default function ScansToolbar({ filters, canClear, onChange, onClear }: P
       >
         Filters{activeCount > 0 ? ` (${activeCount})` : ""}
       </button>
->>>>>>> vt-web
 
       <div
         id="scan-filters"
         className={`toolbar__filters ${filtersOpen ? "toolbar__filters--open" : ""}`}
       >
+        {canFilterMine && (
+          <label className="field">
+            <span>Show</span>
+            <select
+              value={filters.mine ? "mine" : "all"}
+              onChange={(event) => onChange({ mine: event.target.value === "mine" })}
+            >
+              <option value="all">All scans</option>
+              <option value="mine">My scans</option>
+            </select>
+          </label>
+        )}
+
         <label className="field">
           <span>Status</span>
           <select

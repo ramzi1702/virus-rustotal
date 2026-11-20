@@ -119,6 +119,15 @@ export async function getScan(id: string): Promise<GetScanResponse> {
 }
 
 /**
+ * DELETE /scans/{id} - deletes one of the signed-in user's scans.
+ * Throws an ApiError: 401 without a valid session, 403 for someone else's scan,
+ * 404 when it does not exist (any more).
+ */
+export async function deleteScan(id: string): Promise<void> {
+  await send(`/scans/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/**
  * POST /scans/upload - sends one file to be scanned and returns its report.
  *
  * The file is sent as multipart form data under the field name "file". We do not

@@ -5,9 +5,16 @@ import { Link } from "react-router-dom";
 import { formatBytes, formatDate } from "../../lib/format";
 import { SeverityBadge } from "../ui/SeverityBadge";
 import { StatusBadge } from "../ui/StatusBadge";
+import DeleteScanButton from "../scan/DeleteScanButton";
 import type { ScanReport } from "../../types";
 
-export default function ScansTable({ scans }: { scans: ScanReport[] }) {
+type Props = {
+  scans: ScanReport[];
+  /** A scan was deleted from this list: reload it. */
+  onDeleted: (fileName: string) => void;
+};
+
+export default function ScansTable({ scans, onDeleted }: Props) {
   return (
     <div className="table-wrapper">
       <table className="table">
@@ -19,6 +26,9 @@ export default function ScansTable({ scans }: { scans: ScanReport[] }) {
             <th>Severity</th>
             <th>Size</th>
             <th>Scanned</th>
+            <th>
+              <span className="visually-hidden">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -36,6 +46,17 @@ export default function ScansTable({ scans }: { scans: ScanReport[] }) {
               </td>
               <td className="scan-cell--size">{formatBytes(scan.file_size)}</td>
               <td className="scan-cell--date">{formatDate(scan.scanned_at)}</td>
+              <td className="scan-cell--actions">
+                {/* Only the uploader may delete a scan (the API checks it too). */}
+                {scan.is_mine && (
+                  <DeleteScanButton
+                    compact
+                    scanId={scan.id}
+                    fileName={scan.file_name}
+                    onDeleted={() => onDeleted(scan.file_name)}
+                  />
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

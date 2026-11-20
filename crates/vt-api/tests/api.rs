@@ -253,19 +253,18 @@ async fn get_scan_with_invalid_id_returns_400(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 #[ignore = "needs Postgres: run `make test-db`"]
-async fn delete_scan_removes_it(pool: PgPool) {
+async fn delete_without_a_token_is_refused_and_keeps_the_scan(pool: PgPool) {
+    // VR-104: only the owner may delete. The owner cases are in tests/accounts.rs.
     let app = test_app(pool);
-    let uploaded = upload(&app, "a.txt", b"to be deleted").await;
+    let uploaded = upload(&app, "a.txt", b"not deleted").await;
     let uri = format!("/scans/{}", uploaded["id"].as_str().unwrap());
 
-    let (status, _) = send_raw(&app, delete(&uri)).await;
-    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, body) = send(&app, delete(&uri)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(body["error"], "authentication required");
 
     let (status, _) = send_raw(&app, get(&uri)).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-
-    let (status, _) = send_raw(&app, delete(&uri)).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(status, StatusCode::OK, "the scan must still be there");
 }
 
 // ---------- GET /scans/{id}/correlations ----------

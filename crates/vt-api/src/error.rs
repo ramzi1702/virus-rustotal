@@ -64,6 +64,9 @@ pub enum ApiError {
     Conflict,
     #[error("scan not found")]
     NotFound,
+    /// Signed in, but the resource belongs to someone else (or to no one).
+    #[error("you can only delete your own scans")]
+    Forbidden,
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
     #[error("data conversion error: {0}")]
@@ -107,6 +110,7 @@ impl IntoResponse for ApiError {
             }
             ApiError::Conflict => (StatusCode::CONFLICT, self.to_string()),
             ApiError::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
+            ApiError::Forbidden => (StatusCode::FORBIDDEN, self.to_string()),
             ApiError::InvalidBody(err) => (err.status(), self.to_string()),
             ApiError::InvalidInput(_) => (StatusCode::BAD_REQUEST, self.to_string()),
             ApiError::Unauthorized | ApiError::InvalidCredentials => {

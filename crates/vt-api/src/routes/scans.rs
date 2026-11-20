@@ -15,8 +15,10 @@ use uuid::Uuid;
 use vt_core::correlation::{Correlation, DEFAULT_MIN_SCORE, find_similar};
 use vt_core::models::{ScanReport, ScanStatus, SeverityLevel};
 
-use crate::api_types::scans::{ScanRow, severity_level_to_db, status_to_db, strip_nul_chars};
-use crate::auth::{OptionalAuth, authenticate};
+use crate::api_types::scans::{
+    ScanRow, ScanView, severity_level_to_db, status_to_db, strip_nul_chars,
+};
+use crate::auth::{AuthUser, OptionalAuth, authenticate, viewer_id};
 use crate::{
     error::{ApiError, ErrorResponse},
     state::AppState,
@@ -173,7 +175,7 @@ fn push_filters(query: &mut QueryBuilder<Postgres>, params: &ListParams, owner: 
         (
             status = 200,
             description = "Historique des scans",
-            body = Vec<ScanReport>,
+            body = Vec<ScanView>,
             headers(("X-Total-Count" = i64, description = "Nombre total de scans correspondant aux filtres"))
         ),
         (
@@ -200,6 +202,11 @@ pub async fn list_scans(
         Some(authenticate(&state.db, &headers).await?.id)
     } else {
         None
+    };
+    // Who is looking, only to mark their own scans (`is_mine`). Never an error.
+    let viewer = match owner {
+        Some(id) => Some(id),
+        None => viewer_id(&state.db, &headers).await?,
     };
 
     let limit = params
@@ -242,7 +249,7 @@ pub async fn list_scans(
     } else {
         let reports = rows
             .into_iter()
-            .map(ScanReport::try_from)
+            .map(|row| ScanView::from_row(row, viewer))
             .collect::<Result<Vec<_>, _>>()?;
         Json(reports).into_response()
     };
@@ -253,17 +260,19 @@ pub async fn list_scans(
 
     Ok(response)
 }
-async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
-    let row = sqlx::query_as::<_, ScanRow>("SELECT * FROM scans WHERE id = $1")
+async fn fetch_row(pool: &PgPool, id: Uuid) -> Result<ScanRow, ApiError> {
+    sqlx::query_as::<_, ScanRow>("SELECT * FROM scans WHERE id = $1")
         .bind(id)
         .fetch_one(pool)
         .await
         .map_err(|e| match e {
             sqlx::Error::RowNotFound => ApiError::NotFound,
             other => ApiError::Database(other),
-        })?;
+        })
+}
 
-    Ok(ScanReport::try_from(row)?)
+async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
+    Ok(ScanReport::try_from(fetch_row(pool, id).await?)?)
 }
 
 /// Récupère le rapport d'un scan.
@@ -273,7 +282,7 @@ async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
     tag = "scans",
     params(("id" = Uuid, Path, description = "Identifiant du scan")),
     responses(
-        (status = 200, description = "Rapport du scan", body = ScanReport),
+        (status = 200, description = "Rapport du scan, avec `is_mine` pour l'utilisateur connecté", body = ScanView),
         (status = 400, description = "Identifiant invalide (pas un UUID)"),
         (status = 404, description = "Scan inconnu", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
@@ -282,8 +291,11 @@ async fn fetch_scan(pool: &PgPool, id: Uuid) -> Result<ScanReport, ApiError> {
 pub async fn get_scan(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<Json<ScanReport>, ApiError> {
-    Ok(Json(fetch_scan(&state.db, id).await?))
+    headers: HeaderMap,
+) -> Result<Json<ScanView>, ApiError> {
+    let row = fetch_row(&state.db, id).await?;
+    let viewer = viewer_id(&state.db, &headers).await?;
+    Ok(Json(ScanView::from_row(row, viewer)?))
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -498,33 +510,50 @@ pub async fn upload_file(
     Ok((StatusCode::CREATED, Json(report)))
 }
 
-/// Supprime un scan.
+/// Supprime un scan. Seul le compte qui l'a envoyé peut le supprimer (VR-104).
+///
+/// Un scan anonyme (ou dont le compte a été supprimé) n'a pas de propriétaire :
+/// personne ne peut le supprimer depuis l'API.
 #[utoipa::path(
     delete,
     path = "/scans/{id}",
     tag = "scans",
     params(("id" = Uuid, Path, description = "Identifiant du scan")),
+    security(("bearer" = [])),
     responses(
         (status = 204, description = "Scan supprimé"),
         (status = 400, description = "Identifiant invalide (pas un UUID)"),
+        (status = 401, description = "Jeton absent, invalide ou expiré", body = ErrorResponse),
+        (status = 403, description = "Le scan appartient à un autre compte, ou à personne", body = ErrorResponse),
         (status = 404, description = "Scan inconnu", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
     )
 )]
 pub async fn delete_scan(
     State(state): State<AppState>,
+    user: AuthUser,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    let result = sqlx::query("DELETE FROM scans WHERE id = $1")
+    // The owner check is part of the DELETE itself, so nothing can change in between.
+    let result = sqlx::query("DELETE FROM scans WHERE id = $1 AND user_id = $2")
         .bind(id)
+        .bind(user.id)
         .execute(&state.db)
         .await?;
-
-    if result.rows_affected() == 0 {
-        Err(ApiError::NotFound)
-    } else {
-        Ok(StatusCode::NO_CONTENT)
+    if result.rows_affected() == 1 {
+        return Ok(StatusCode::NO_CONTENT);
     }
+
+    // Nothing deleted: tell "does not exist" apart from "not yours".
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM scans WHERE id = $1)")
+        .bind(id)
+        .fetch_one(&state.db)
+        .await?;
+    Err(if exists {
+        ApiError::Forbidden
+    } else {
+        ApiError::NotFound
+    })
 }
 
 #[cfg(test)]

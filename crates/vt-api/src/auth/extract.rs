@@ -53,6 +53,19 @@ pub async fn authenticate(db: &PgPool, headers: &HeaderMap) -> Result<AuthUser, 
         .ok_or(ApiError::Unauthorized)
 }
 
+/// Who is looking, for display only (e.g. "is this scan mine?").
+///
+/// Unlike `OptionalAuth`, a missing, wrong or expired token just means "anonymous":
+/// a stale token left in a browser must never break a public page. Database errors are
+/// still reported.
+pub async fn viewer_id(db: &PgPool, headers: &HeaderMap) -> Result<Option<Uuid>, ApiError> {
+    match authenticate(db, headers).await {
+        Ok(user) => Ok(Some(user.id)),
+        Err(ApiError::Unauthorized) => Ok(None),
+        Err(other) => Err(other),
+    }
+}
+
 impl FromRequestParts<AppState> for AuthUser {
     type Rejection = ApiError;
 

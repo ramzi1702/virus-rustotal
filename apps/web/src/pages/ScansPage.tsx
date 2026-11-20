@@ -4,7 +4,7 @@
 // What the page shows is decided by the URL (see lib/history.ts), and the list
 // is loaded again each time the URL changes.
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listScans } from "../lib/api";
 import { useAuth } from "../lib/authContext";
 import { hasActiveFilters, pageCountFor, readFilters, toApiQuery, writeFilters } from "../lib/history";
@@ -27,6 +27,13 @@ export default function ScansPage() {
   const key = `${urlKey}|${userId ?? ""}`;
   const filters = readFilters(searchParams);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  // Bumped after a deletion to load the same view again.
+  const [reloadCount, setReloadCount] = useState(0);
+  // "x was deleted": from this list, or from the detail page that sent us here.
+  const location = useLocation();
+  const [deletedName, setDeletedName] = useState<string | null>(null);
+  const deletedFromDetail = (location.state as { deleted?: string } | null)?.deleted ?? null;
+  const notice = deletedName ?? deletedFromDetail;
 
   // Load the list each time the URL changes (search, filter, sort or page), or the user does.
   useEffect(() => {
@@ -58,7 +65,7 @@ export default function ScansPage() {
     return () => {
       active = false;
     };
-  }, [urlKey, userId, setSearchParams]);
+  }, [urlKey, userId, setSearchParams, reloadCount]);
 
   /** Changing the search, a filter or the sort goes back to the first page. */
   function update(changes: Partial<HistoryFilters>) {
@@ -106,7 +113,13 @@ export default function ScansPage() {
   } else {
     content = (
       <>
-        <ScansTable scans={ready.page.scans} />
+        <ScansTable
+          scans={ready.page.scans}
+          onDeleted={(fileName) => {
+            setDeletedName(fileName);
+            setReloadCount((count) => count + 1);
+          }}
+        />
         <Pagination
           page={filters.page}
           total={ready.page.total}
@@ -126,6 +139,11 @@ export default function ScansPage() {
         onChange={update}
         onClear={clearFilters}
       />
+      {notice && (
+        <p className="notice" role="status">
+          “{notice}” was deleted.
+        </p>
+      )}
       {content}
     </div>
   );

@@ -224,3 +224,61 @@ fn urlencode(s: &str) -> String {
         })
         .collect()
 }
+
+// ---------- SSRF ----------
+
+/// La vérification d'URL refuse les adresses internes, y compris écrites autrement.
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn url_check_refuses_internal_addresses(pool: PgPool) {
+    let app = test_app(pool);
+    for url in [
+        "http://127.0.0.1/",
+        "http://localhost:5432/",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://[::1]/",
+        "http://[::ffff:127.0.0.1]/",
+        "http://10.0.0.1/",
+        "file:///etc/passwd",
+    ] {
+        let body = serde_json::json!({ "url": url }).to_string();
+        let req = Request::post("/urls/check")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body))
+            .unwrap();
+        let (status, json) = send(&app, req).await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "{url} was not refused: {json}"
+        );
+    }
+}
+
+// ---------- Déni de service ----------
+
+/// Les routes coûteuses documentent leur refus quand trop de requêtes tournent à la fois.
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn costly_routes_document_their_busy_answer(pool: PgPool) {
+    let app = test_app(pool);
+    let (status, spec) = send(
+        &app,
+        Request::get("/api-docs/openapi.json")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    for path in [
+        "/auth/register",
+        "/auth/login",
+        "/urls/check",
+        "/scans/upload",
+    ] {
+        assert!(
+            spec["paths"][path]["post"]["responses"]["503"].is_object(),
+            "{path} does not document 503"
+        );
+    }
+}

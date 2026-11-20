@@ -15,6 +15,7 @@ import { ErrorMessage, Loading } from "../components/ui/States";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import FormatDetails from "../components/scan/FormatDetails";
+import RelatedScans from "../components/scan/RelatedScans";
 import ViewToggle from "../components/scan/ViewToggle";
 import YaraMetadata from "../components/scan/YaraMetadata";
 import type { ScanReport } from "../types";
@@ -115,6 +116,7 @@ export default function ScanDetailPage() {
         <>
           <ViewToggle advanced={advanced} onChange={setAdvanced} />
           {advanced && <CompletedDetails report={report} />}
+          <RelatedScans scanId={report.id} />
         </>
       )}
 

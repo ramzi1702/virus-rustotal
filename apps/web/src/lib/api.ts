@@ -5,6 +5,7 @@ import type {
   GetScanResponse,
   ListScansQuery,
   ListScansResponse,
+  ScanCorrelationsResponse,
   ScanPage,
   UploadScanResponse,
 } from "../types/api";
@@ -116,6 +117,14 @@ export async function listScans(query: ListScansQuery = {}): Promise<ScanPage> {
 export async function getScan(id: string): Promise<GetScanResponse> {
   const report = await request<GetScanResponse>(`/scans/${encodeURIComponent(id)}`);
   return report as GetScanResponse;
+}
+
+/** GET /scans/{id}/correlations - the scans that look like this one, best match first. */
+export async function getScanCorrelations(id: string): Promise<ScanCorrelationsResponse> {
+  const related = await request<ScanCorrelationsResponse>(
+    `/scans/${encodeURIComponent(id)}/correlations`,
+  );
+  return related as ScanCorrelationsResponse;
 }
 
 /**

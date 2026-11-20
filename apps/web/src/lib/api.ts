@@ -173,6 +173,12 @@ export async function getMe(): Promise<User> {
   return user as User;
 }
 
+/** DELETE /scans/anonymous - admin only. Removes every scan that has no owner. */
+export async function deleteAnonymousScans(): Promise<number> {
+  const answer = await request<{ deleted: number }>("/scans/anonymous", { method: "DELETE" });
+  return (answer as { deleted: number }).deleted;
+}
+
 /**
  * POST /urls/check - inspects a website without running it and returns its report.
  * The backend fetches the page; the browser only sends the address.

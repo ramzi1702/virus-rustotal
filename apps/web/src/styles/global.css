@@ -515,3 +515,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 /* Check a URL page */
 .urlcheck { display: flex; flex-direction: column; gap: 0.5rem; }
 .urlcheck .detail { margin-top: 0.5rem; }
+
+/* Admin actions on the scans page */
+.admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.button--danger { background: var(--critical); }

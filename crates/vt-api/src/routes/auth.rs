@@ -43,6 +43,8 @@ pub struct UserResponse {
     pub id: Uuid,
     pub name: String,
     pub email: String,
+    /// Admins can delete all anonymous scans.
+    pub is_admin: bool,
 }
 
 /// Answer of a successful login.
@@ -98,7 +100,15 @@ pub async fn register(
         _ => ApiError::Database(e),
     })?;
 
-    Ok((StatusCode::CREATED, Json(UserResponse { id, name, email })))
+    Ok((
+        StatusCode::CREATED,
+        Json(UserResponse {
+            id,
+            name,
+            email,
+            is_admin: false,
+        }),
+    ))
 }
 
 /// Ouvre une session et renvoie un jeton.
@@ -132,20 +142,25 @@ pub async fn login(
         .check(&email)
         .map_err(|retry_after_secs| ApiError::TooManyAttempts { retry_after_secs })?;
 
-    let account: Option<(Uuid, String, String, String)> =
-        sqlx::query_as("SELECT id, name, email, password FROM users WHERE email = $1")
+    let account: Option<(Uuid, String, String, String, bool)> =
+        sqlx::query_as("SELECT id, name, email, password, is_admin FROM users WHERE email = $1")
             .bind(&email)
             .fetch_optional(&state.db)
             .await?;
 
     let password = req.password;
     let user = match account {
-        Some((id, name, email, stored_hash)) => {
+        Some((id, name, email, stored_hash, is_admin)) => {
             let matches =
                 tokio::task::spawn_blocking(move || verify_password(&password, &stored_hash))
                     .await
                     .map_err(|e| ApiError::Internal(e.into()))?;
-            matches.then_some(UserResponse { id, name, email })
+            matches.then_some(UserResponse {
+                id,
+                name,
+                email,
+                is_admin,
+            })
         }
         None => {
             // No such account: do the same work anyway, so the response time does not
@@ -226,5 +241,6 @@ pub async fn me(user: AuthUser) -> Json<UserResponse> {
         id: user.id,
         name: user.name,
         email: user.email,
+        is_admin: user.is_admin,
     })
 }

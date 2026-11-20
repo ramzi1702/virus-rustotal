@@ -42,6 +42,9 @@ pub enum ApiError {
     /// No valid session token was sent.
     #[error("authentication required")]
     Unauthorized,
+    /// Signed in, but the account is not allowed to do this.
+    #[error("this action is reserved to administrators")]
+    Forbidden,
     /// Wrong email or password. One message for both, so it does not reveal which emails
     /// have an account.
     #[error("invalid email or password")]
@@ -112,6 +115,7 @@ impl IntoResponse for ApiError {
             ApiError::Unauthorized | ApiError::InvalidCredentials => {
                 (StatusCode::UNAUTHORIZED, self.to_string())
             }
+            ApiError::Forbidden => (StatusCode::FORBIDDEN, self.to_string()),
             ApiError::EmailTaken => (StatusCode::CONFLICT, self.to_string()),
             ApiError::TooManyAttempts { .. } => (StatusCode::TOO_MANY_REQUESTS, self.to_string()),
             ApiError::InvalidUrl(_) | ApiError::BlockedAddress => {

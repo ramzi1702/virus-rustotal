@@ -28,6 +28,7 @@ The main README lists all the environment variables.
 | `POST` | `/auth/login` | Body `{"email","password"}`. Returns `{"token","expires_at","user"}`: send the token as `Authorization: Bearer <token>`. `401` wrong email or password (the same message for both), `429` after 5 failed attempts for an email |
 | `POST` | `/auth/logout` | Ends the session of the token. `204`, `401` without a token |
 | `GET` | `/auth/me` | The signed-in account. `401` if the token is missing, unknown or expired |
+| `DELETE` | `/scans/anonymous` | Admin only. Deletes every scan that has no owner (anonymous uploads); scans of accounts are kept. Returns `{"deleted": n}`. `401` without a token, `403` for a normal account. The admin is created at startup from `ADMIN_EMAIL` and `ADMIN_PASSWORD` |
 | `POST` | `/urls/check` | Inspect a website without running it. Body `{"url"}`. Returns a report (score, security headers, redirect chain, indicators). `400` bad URL or an internal address refused (SSRF guard), `502` site unreachable |
 
 Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.

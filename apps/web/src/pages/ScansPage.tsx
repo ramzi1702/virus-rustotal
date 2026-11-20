@@ -5,7 +5,7 @@
 // is loaded again each time the URL changes.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { listScans } from "../lib/api";
+import { deleteAnonymousScans, listScans } from "../lib/api";
 import { useAuth } from "../lib/authContext";
 import { hasActiveFilters, pageCountFor, readFilters, toApiQuery, writeFilters } from "../lib/history";
 import type { HistoryFilters } from "../lib/history";
@@ -27,6 +27,9 @@ export default function ScansPage() {
   const key = `${urlKey}|${userId ?? ""}`;
   const filters = readFilters(searchParams);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  // Bumped after an admin deletes the anonymous scans, to load the list again.
+  const [reloadKey, setReloadKey] = useState(0);
+  const [adminMessage, setAdminMessage] = useState<string | null>(null);
 
   // Load the list each time the URL changes (search, filter, sort or page), or the user does.
   useEffect(() => {
@@ -58,11 +61,23 @@ export default function ScansPage() {
     return () => {
       active = false;
     };
-  }, [urlKey, userId, setSearchParams]);
+  }, [urlKey, userId, reloadKey, setSearchParams]);
 
   /** Changing the search, a filter or the sort goes back to the first page. */
   function update(changes: Partial<HistoryFilters>) {
     setSearchParams(writeFilters({ ...filters, page: 1, ...changes }));
+  }
+
+  /** Admin only: deletes every scan that has no owner, after a confirmation. */
+  async function removeAnonymous() {
+    if (!window.confirm("Delete ALL anonymous scans? This cannot be undone.")) return;
+    try {
+      const deleted = await deleteAnonymousScans();
+      setAdminMessage(`${deleted} anonymous scan(s) deleted.`);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setAdminMessage((err as Error).message);
+    }
   }
 
   function clearFilters() {
@@ -126,6 +141,14 @@ export default function ScansPage() {
         onChange={update}
         onClear={clearFilters}
       />
+      {user?.is_admin && (
+        <div className="admin-bar">
+          <button type="button" className="button button--danger" onClick={removeAnonymous}>
+            Delete all anonymous scans
+          </button>
+          {adminMessage && <span className="muted">{adminMessage}</span>}
+        </div>
+      )}
       {content}
     </div>
   );

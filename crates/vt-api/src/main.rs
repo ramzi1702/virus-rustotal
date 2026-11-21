@@ -12,6 +12,7 @@ use std::{
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use vt_api::app::app;
+use vt_api::auth::ensure_admin;
 use vt_api::db::db;
 use vt_api::{config::Config, state::AppState};
 
@@ -37,6 +38,15 @@ async fn main() {
         YaraScanner::from_source(&rule_source).expect("failed to compile YARA rules");
 
     let db = db().await;
+
+    // Optional: create the admin account (or promote the account with this email).
+    if let (Ok(email), Ok(password)) = (env::var("ADMIN_EMAIL"), env::var("ADMIN_PASSWORD")) {
+        ensure_admin(&db, &email, &password)
+            .await
+            .unwrap_or_else(|e| panic!("invalid ADMIN_EMAIL or ADMIN_PASSWORD: {e}"));
+        tracing::info!("admin account ready");
+    }
+
     let state = AppState::new(config, yara_scanner, db);
 
     let app = app(state);

@@ -2,13 +2,14 @@ use axum::{
     Router,
     extract::DefaultBodyLimit,
     middleware,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 use crate::openapi::ApiDoc;
 use crate::routes::{
+    admin::delete_anonymous_scans,
     auth::{login, logout, me, register},
     health::health_check,
     scans::{delete_scan, get_scan, get_scan_correlations, list_scans, upload_file},
@@ -40,6 +41,7 @@ pub fn app(state: AppState) -> Router {
                 .layer(middleware::from_fn(upload_limiter(MAX_CONCURRENT_UPLOADS))),
         )
         .route("/scans", get(list_scans))
+        .route("/scans/anonymous", delete(delete_anonymous_scans))
         .route("/scans/{id}", get(get_scan).delete(delete_scan))
         .route("/scans/{id}/correlations", get(get_scan_correlations));
 

@@ -6,6 +6,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** Admins can delete all anonymous scans. */
+  is_admin: boolean;
 }
 
 export interface LoginResponse {

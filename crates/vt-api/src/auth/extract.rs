@@ -23,6 +23,7 @@ pub struct AuthUser {
     pub id: Uuid,
     pub name: String,
     pub email: String,
+    pub is_admin: bool,
 }
 
 /// Reads the token from an `Authorization: Bearer <token>` header.
@@ -39,8 +40,8 @@ pub fn bearer_token(headers: &HeaderMap) -> Option<&str> {
 pub async fn authenticate(db: &PgPool, headers: &HeaderMap) -> Result<AuthUser, ApiError> {
     let token = bearer_token(headers).ok_or(ApiError::Unauthorized)?;
 
-    let row: Option<(Uuid, String, String)> = sqlx::query_as(
-        "SELECT u.id, u.name, u.email
+    let row: Option<(Uuid, String, String, bool)> = sqlx::query_as(
+        "SELECT u.id, u.name, u.email, u.is_admin
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = $1 AND s.expires_at > now()",
@@ -49,8 +50,13 @@ pub async fn authenticate(db: &PgPool, headers: &HeaderMap) -> Result<AuthUser, 
     .fetch_optional(db)
     .await?;
 
-    row.map(|(id, name, email)| AuthUser { id, name, email })
-        .ok_or(ApiError::Unauthorized)
+    row.map(|(id, name, email, is_admin)| AuthUser {
+        id,
+        name,
+        email,
+        is_admin,
+    })
+    .ok_or(ApiError::Unauthorized)
 }
 
 /// Who is looking, for display only (e.g. "is this scan mine?").

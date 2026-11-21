@@ -121,8 +121,33 @@ In Docker, compose provides the variables.
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,tauri://localhost,http://tauri.localhost` | Comma-separated allowed origins |
 | `MAX_UPLOAD_BYTES` | `33554432` (32 MiB) | Maximum uploaded file size, in bytes. Must be a positive integer; an invalid value stops the API at startup |
 | `YARA_RULES_PATH` | `./yara-rules` | Directory of YARA rules |
+| `ADMIN_EMAIL` | — (optional) | Email of the admin account, created at startup. Needs `ADMIN_PASSWORD` too |
+| `ADMIN_PASSWORD` | — (optional) | Password of the admin account (8 to 128 characters). Needs `ADMIN_EMAIL` too |
 | `RUST_LOG` | `vt_api=debug` | Log filter ([syntax](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html)) |
 | `VITE_API_URL` | `http://localhost:9001` | API URL used by the web app (build time) |
+
+### Admin account
+
+The admin can delete all anonymous scans (the ones uploaded without an account). There is no way to become admin
+from the website or the API: the account is created when the API starts, from two settings.
+
+1. Add them to `.env.production` (Docker) or to `.env.development` (local run):
+
+   ```
+   ADMIN_EMAIL=admin@example.com
+   ADMIN_PASSWORD=a-long-passphrase
+   ```
+
+2. Restart the API (`docker compose up -d --build`). The log shows `admin account ready`.
+3. Log in on the website with that email and password. The Scans page now shows a
+   **Delete all anonymous scans** button (it asks for confirmation first).
+
+Good to know:
+
+- If an account with that email already exists, it becomes admin and keeps its own password.
+- Changing `ADMIN_PASSWORD` later does not change the password of an existing account.
+- A missing or too short value stops the API at startup with a clear message.
+- Scans that belong to an account are never deleted by this button.
 
 ---
 
@@ -140,6 +165,7 @@ In Docker, compose provides the variables.
 | `POST` | `/auth/login` | Log in, returns a session token (`Authorization: Bearer <token>`) | `200`, `401` wrong credentials, `429` too many failures |
 | `POST` | `/auth/logout` | End the current session | `204`, `401` |
 | `GET` | `/auth/me` | The signed-in account | `200`, `401` |
+| `DELETE` | `/scans/anonymous` | Delete every scan that has no owner (admin only, `Authorization: Bearer <token>`) | `200` `{"deleted"}`, `401`, `403` not admin |
 | `POST` | `/urls/check` | Inspect a website without running it (body `{"url"}`) | `200` report, `400` bad/blocked URL, `502` unreachable |
 | `GET` | `/leaderboard/users?metric=scans\|malware&period=week\|month\|all` | Top 20 users, plus the signed-in user's own rank (optional token). `malware` counts scans of severity medium or above, or with a YARA match | `200`, `400` bad parameter |
 | `GET` | `/leaderboard/files?period=week\|month\|all` | Top 20 most dangerous scans (score above 0) with the uploader's display name | `200`, `400` bad parameter |

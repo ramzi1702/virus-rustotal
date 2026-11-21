@@ -15,7 +15,7 @@ use vt_core::models::{
 
 use crate::api_types::scans::ScanView;
 use crate::error::ErrorResponse;
-use crate::routes::{auth, health, leaderboard, scans, urls};
+use crate::routes::{admin, auth, health, leaderboard, scans, urls};
 use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
 
 #[derive(OpenApi)]
@@ -36,6 +36,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         scans::get_scan,
         scans::delete_scan,
         scans::get_scan_correlations,
+        admin::delete_anonymous_scans,
         urls::check_url_route,
         leaderboard::users_leaderboard,
         leaderboard::files_leaderboard,
@@ -51,6 +52,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         leaderboard::UserLeaderboard,
         leaderboard::FileEntry,
         leaderboard::FileLeaderboard,
+        admin::DeletedScans,
         scans::UploadForm,
         scans::SortField,
         scans::SortOrder,
@@ -84,6 +86,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         (name = "auth", description = "Comptes : inscription, connexion, session"),
         (name = "leaderboard", description = "Classements publics"),
         (name = "urls", description = "Analyse d'URL"),
+        (name = "admin", description = "Actions réservées à l'admin"),
     ),
     modifiers(&SecurityAddon)
 )]

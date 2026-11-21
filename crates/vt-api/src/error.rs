@@ -42,9 +42,9 @@ pub enum ApiError {
     /// No valid session token was sent.
     #[error("authentication required")]
     Unauthorized,
-    /// Signed in, but the account is not allowed to do this.
+    /// Signed in, but the account is not an administrator.
     #[error("this action is reserved to administrators")]
-    Forbidden,
+    AdminOnly,
     /// Wrong email or password. One message for both, so it does not reveal which emails
     /// have an account.
     #[error("invalid email or password")]
@@ -67,6 +67,9 @@ pub enum ApiError {
     Conflict,
     #[error("scan not found")]
     NotFound,
+    /// Signed in, but the resource belongs to someone else (or to no one).
+    #[error("you can only delete your own scans")]
+    Forbidden,
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
     #[error("data conversion error: {0}")]
@@ -110,12 +113,13 @@ impl IntoResponse for ApiError {
             }
             ApiError::Conflict => (StatusCode::CONFLICT, self.to_string()),
             ApiError::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
+            ApiError::Forbidden => (StatusCode::FORBIDDEN, self.to_string()),
             ApiError::InvalidBody(err) => (err.status(), self.to_string()),
             ApiError::InvalidInput(_) => (StatusCode::BAD_REQUEST, self.to_string()),
             ApiError::Unauthorized | ApiError::InvalidCredentials => {
                 (StatusCode::UNAUTHORIZED, self.to_string())
             }
-            ApiError::Forbidden => (StatusCode::FORBIDDEN, self.to_string()),
+            ApiError::AdminOnly => (StatusCode::FORBIDDEN, self.to_string()),
             ApiError::EmailTaken => (StatusCode::CONFLICT, self.to_string()),
             ApiError::TooManyAttempts { .. } => (StatusCode::TOO_MANY_REQUESTS, self.to_string()),
             ApiError::InvalidUrl(_) | ApiError::BlockedAddress => {

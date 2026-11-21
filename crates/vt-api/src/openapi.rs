@@ -13,6 +13,7 @@ use vt_core::models::{
     SuspiciousString, YaraMatch, ZipMemberInfo, ZipMetadata,
 };
 
+use crate::api_types::scans::ScanView;
 use crate::error::ErrorResponse;
 use crate::routes::{admin, auth, health, scans, urls};
 use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
@@ -52,6 +53,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         SecurityHeaders,
         Indicators,
         ErrorResponse,
+        ScanView,
         ScanReport,
         ScanStatus,
         FileHashes,

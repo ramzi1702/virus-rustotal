@@ -33,7 +33,7 @@ pub async fn delete_anonymous_scans(
     user: AuthUser,
 ) -> Result<Json<DeletedScans>, ApiError> {
     if !user.is_admin {
-        return Err(ApiError::Forbidden);
+        return Err(ApiError::AdminOnly);
     }
 
     // Anonymous scans are the ones with no owner. Scans of accounts are never touched.

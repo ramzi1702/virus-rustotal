@@ -251,14 +251,15 @@ async fn eicar_upload_get_list_delete(pool: PgPool) {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(json(&body).as_array().unwrap().len(), 1);
 
-    // Delete, then it is gone
+    // An anonymous scan has no owner: deleting it needs an account (VR-104), and even
+    // then only the owner may do it (see tests/accounts.rs). Without a token: 401.
     let del = Request::delete(format!("/scans/{id}"))
         .body(Body::empty())
         .unwrap();
-    assert_eq!(send(&app, del).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(send(&app, del).await.0, StatusCode::UNAUTHORIZED);
     assert_eq!(
         send(&app, get(&format!("/scans/{id}"))).await.0,
-        StatusCode::NOT_FOUND
+        StatusCode::OK
     );
 }
 

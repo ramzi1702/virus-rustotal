@@ -143,4 +143,9 @@ export interface ScanReport {
   severity?: ScanSeverity;
   scanned_at: IsoDateTime;
   error_message: string | null;
+  /**
+   * Set by GET /scans and GET /scans/{id} (VR-104): true when the signed-in user uploaded
+   * this scan, so they may delete it. Absent on other responses, e.g. the upload's.
+   */
+  is_mine?: boolean;
 }

@@ -7,14 +7,16 @@
 // Today POST /scans/upload is synchronous (it returns completed or failed), so polling
 // only kicks in for rows written by something else, or a future async backend.
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, getScan } from "../lib/api";
 import { formatBytes, formatDate } from "../lib/format";
 import { isTerminalStatus } from "../lib/scan";
 import { ErrorMessage, Loading } from "../components/ui/States";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import DeleteScanButton from "../components/scan/DeleteScanButton";
 import FormatDetails from "../components/scan/FormatDetails";
+import RelatedScans from "../components/scan/RelatedScans";
 import ViewToggle from "../components/scan/ViewToggle";
 import YaraMetadata from "../components/scan/YaraMetadata";
 import type { ScanReport } from "../types";
@@ -26,6 +28,7 @@ const MAX_POLLS = 30;
 
 export default function ScanDetailPage() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const [report, setReport] = useState<ScanReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +96,18 @@ export default function ScanDetailPage() {
       <section className="card detail__header">
         <h2 className="detail__title">{report.file_name}</h2>
         <StatusBadge status={report.status} />
+        {report.is_mine && (
+          <div className="detail__actions">
+            <DeleteScanButton
+              scanId={report.id}
+              fileName={report.file_name}
+              // The scan is gone: back to the history, which says what was deleted.
+              onDeleted={() =>
+                navigate("/scans", { replace: true, state: { deleted: report.file_name } })
+              }
+            />
+          </div>
+        )}
         <p className="muted detail__meta">
           {formatBytes(report.file_size)} · {report.metadata?.mime_type ?? "unknown type"} · scanned{" "}
           {formatDate(report.scanned_at)}
@@ -115,6 +130,7 @@ export default function ScanDetailPage() {
         <>
           <ViewToggle advanced={advanced} onChange={setAdvanced} />
           {advanced && <CompletedDetails report={report} />}
+          <RelatedScans scanId={report.id} />
         </>
       )}
 

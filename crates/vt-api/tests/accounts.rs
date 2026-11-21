@@ -831,6 +831,156 @@ async fn deleting_an_account_keeps_its_scans_without_an_owner(pool: PgPool) {
     assert_eq!(status, StatusCode::OK);
 }
 
+// ---------- Deleting a scan: owner only (VR-104) ----------
+
+async fn delete_scan(
+    app: &Router,
+    scan: &str,
+    token: Option<&str>,
+) -> (StatusCode, HeaderMap, Value) {
+    send(
+        app,
+        json_request("DELETE", &format!("/scans/{scan}"), None, token),
+    )
+    .await
+}
+
+async fn get_scan(app: &Router, scan: &str, token: Option<&str>) -> (StatusCode, Value) {
+    let (status, _, body) = send(
+        app,
+        json_request("GET", &format!("/scans/{scan}"), None, token),
+    )
+    .await;
+    (status, body)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn the_owner_can_delete_their_scan(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let scan = upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+
+    let (status, _, _) = delete_scan(&app, &scan, Some(&alex)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+
+    assert_eq!(get_scan(&app, &scan, None).await.0, StatusCode::NOT_FOUND);
+    let (status, _, body) = delete_scan(&app, &scan, Some(&alex)).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "deleting twice: {body}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn someone_else_cannot_delete_a_scan(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let sam = signed_in(&app, "sam@school.example").await;
+    let scan = upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+
+    let (status, _, body) = delete_scan(&app, &scan, Some(&sam)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["error"], "you can only delete your own scans");
+    assert_eq!(
+        get_scan(&app, &scan, None).await.0,
+        StatusCode::OK,
+        "still there"
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn nobody_can_delete_an_anonymous_scan(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let scan = upload(&app, "anonymous.txt", b"nobody's", None).await;
+
+    assert_eq!(
+        delete_scan(&app, &scan, Some(&alex)).await.0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(get_scan(&app, &scan, None).await.0, StatusCode::OK);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn delete_needs_a_valid_token(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let scan = upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+
+    let (status, headers, _) = delete_scan(&app, &scan, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(headers[header::WWW_AUTHENTICATE], "Bearer");
+
+    let (status, _, _) = delete_scan(&app, &scan, Some("not-a-real-token")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(get_scan(&app, &scan, None).await.0, StatusCode::OK);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn deleting_an_unknown_scan_is_a_404(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+
+    let unknown = uuid::Uuid::new_v4().to_string();
+    assert_eq!(
+        delete_scan(&app, &unknown, Some(&alex)).await.0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn is_mine_tells_each_viewer_which_scans_they_can_delete(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let sam = signed_in(&app, "sam@school.example").await;
+    let scan = upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+    upload(&app, "anonymous.txt", b"nobody's", None).await;
+
+    assert_eq!(get_scan(&app, &scan, Some(&alex)).await.1["is_mine"], true);
+    assert_eq!(get_scan(&app, &scan, Some(&sam)).await.1["is_mine"], false);
+    assert_eq!(get_scan(&app, &scan, None).await.1["is_mine"], false);
+
+    // The public list marks the viewer's own scans only.
+    let (status, _, body) = send(&app, json_request("GET", "/scans", None, Some(&alex))).await;
+    assert_eq!(status, StatusCode::OK);
+    let marks: Vec<(&str, bool)> = body
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["file_name"].as_str().unwrap(),
+                r["is_mine"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert!(marks.contains(&("alex.txt", true)), "{marks:?}");
+    assert!(marks.contains(&("anonymous.txt", false)), "{marks:?}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+#[ignore = "needs Postgres: run `make test-db`"]
+async fn a_stale_token_only_hides_is_mine_and_never_breaks_reading(pool: PgPool) {
+    let app = test_app(pool);
+    let alex = signed_in(&app, "alex@school.example").await;
+    let scan = upload(&app, "alex.txt", b"alex", Some(&alex)).await;
+
+    let (status, body) = get_scan(&app, &scan, Some("expired-or-wrong")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["is_mine"], false);
+
+    let (status, _, body) = send(
+        &app,
+        json_request("GET", "/scans", None, Some("expired-or-wrong")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body[0]["is_mine"], false);
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 #[ignore = "needs Postgres: run `make test-db`"]
 async fn the_documentation_shows_the_optional_token_and_the_mine_option(pool: PgPool) {

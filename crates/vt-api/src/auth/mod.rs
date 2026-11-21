@@ -7,7 +7,7 @@ mod password;
 mod token;
 mod validate;
 
-pub use extract::{AuthUser, OptionalAuth, authenticate, bearer_token};
+pub use extract::{AuthUser, OptionalAuth, authenticate, bearer_token, viewer_id};
 pub use limiter::LoginLimiter;
 pub use password::{hash_password, verify_dummy, verify_password};
 pub use token::{SESSION_TTL_HOURS, hash_token, new_token};

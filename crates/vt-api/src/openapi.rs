@@ -15,7 +15,7 @@ use vt_core::models::{
 
 use crate::api_types::scans::ScanView;
 use crate::error::ErrorResponse;
-use crate::routes::{auth, health, scans, urls};
+use crate::routes::{admin, auth, health, scans, urls};
 use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
 
 #[derive(OpenApi)]
@@ -36,6 +36,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         scans::get_scan,
         scans::delete_scan,
         scans::get_scan_correlations,
+        admin::delete_anonymous_scans,
         urls::check_url_route,
     ),
     components(schemas(
@@ -43,6 +44,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         auth::LoginRequest,
         auth::UserResponse,
         auth::LoginResponse,
+        admin::DeletedScans,
         scans::UploadForm,
         scans::SortField,
         scans::SortOrder,
@@ -75,6 +77,7 @@ use crate::url_check::{Indicators, SecurityHeaders, UrlReport};
         (name = "scans", description = "Upload, historique et rapports de scan"),
         (name = "auth", description = "Comptes : inscription, connexion, session"),
         (name = "urls", description = "Analyse d'URL"),
+        (name = "admin", description = "Actions réservées à l'admin"),
     ),
     modifiers(&SecurityAddon)
 )]

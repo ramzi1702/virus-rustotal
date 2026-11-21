@@ -29,6 +29,8 @@ The main README lists all the environment variables.
 | `POST` | `/auth/logout` | Ends the session of the token. `204`, `401` without a token |
 | `GET` | `/auth/me` | The signed-in account. `401` if the token is missing, unknown or expired |
 | `POST` | `/urls/check` | Inspect a website without running it. Body `{"url"}`. Returns a report (score, security headers, redirect chain, indicators). `400` bad URL or an internal address refused (SSRF guard), `502` site unreachable |
+| `GET` | `/leaderboard/users` | Public. Query `metric=scans` or `malware` (required), `period=week`, `month` or `all` (default `all`; week and month are the last 7 and 30 days). Returns `{"entries","me"}`: the top 20 users (equal counts share a rank) and, with `Authorization: Bearer <token>`, the signed-in user's own row even outside the top. A missing or stale token is ignored. `malware` counts completed scans with a severity of medium or above, or a YARA match. Only display names are shown, never emails. `400` bad parameter |
+| `GET` | `/leaderboard/files` | Public. Query `period` as above. The top 20 completed scans with a score above 0, with the uploader's display name (`null` for an anonymous scan) |
 
 Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.
 

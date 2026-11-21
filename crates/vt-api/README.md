@@ -33,6 +33,13 @@ The main README lists all the environment variables.
 
 Uploaded file names are reduced to a safe base name: path components, `..` and control characters are removed, and the name is capped at 200 characters.
 
+## Admin account
+
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (both) in the environment and restart the API. At startup it
+creates an account with that email and the `is_admin` flag, or sets the flag on the existing account
+(its password is not changed). The flag cannot be set through the API. An invalid value stops the
+startup. Only an admin can call `DELETE /scans/anonymous`.
+
 ## Code layout
 
 | File | Role |
@@ -42,6 +49,7 @@ Uploaded file names are reduced to a safe base name: path components, `..` and c
 | `routes/` | `health.rs`, `scans.rs` (handlers) |
 | `api_types/scans.rs` | `ScanRow` (database row) ↔ `ScanReport` conversions |
 | `config.rs` | `MAX_UPLOAD_BYTES`, `YARA_RULES_PATH` |
+| `auth/admin.rs` | Creates the admin account at startup (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) |
 | `cors.rs` | CORS layer from `CORS_ALLOWED_ORIGINS` (panics on an invalid origin at startup) |
 | `db.rs` | Connection pool and migrations |
 | `error.rs` | `ApiError` → HTTP status mapping |

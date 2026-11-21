@@ -72,7 +72,7 @@ feature-depth = 1
 ignore = [
     { id = "RUSTSEC-2025-0141", reason = "bincode 2.0.1 is unmaintained; pulled transitively by yara-x 1.23. No replacement upstream yet. Not a vulnerability." },
     { id = "RUSTSEC-2024-0370", reason = "proc-macro-error 1.0.4 is unmaintained; pulled by Tauri 2 -> gtk-rs 0.18 (GTK3 bindings), desktop app only. Goes away with Tauri 3 / GTK4. Not a vulnerability." },
-    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained (no fixed version exists). Used by vt-core/vt-api for timestamps, and by sqlx, utoipa, yara-x. No known vulnerability; replacing it (jiff/time) is a project-wide change, tracked separately. Not a vulnerability." },
+    { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is unmaintained; still the de-facto standard and required by sqlx, utoipa and serde integrations. No ready replacement. Not a vulnerability." },
 ]
 
 # If this is true, then cargo deny will use the git executable to fetch advisory database.

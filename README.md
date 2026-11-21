@@ -167,6 +167,8 @@ Good to know:
 | `GET` | `/auth/me` | The signed-in account | `200`, `401` |
 | `DELETE` | `/scans/anonymous` | Delete every scan that has no owner (admin only, `Authorization: Bearer <token>`) | `200` `{"deleted"}`, `401`, `403` not admin |
 | `POST` | `/urls/check` | Inspect a website without running it (body `{"url"}`) | `200` report, `400` bad/blocked URL, `502` unreachable |
+| `GET` | `/leaderboard/users?metric=scans\|malware&period=week\|month\|all` | Top 20 users, plus the signed-in user's own rank (optional token). `malware` counts scans of severity medium or above, or with a YARA match | `200`, `400` bad parameter |
+| `GET` | `/leaderboard/files?period=week\|month\|all` | Top 20 most dangerous scans (score above 0) with the uploader's display name | `200`, `400` bad parameter |
 
 The uploaded file name is reduced to a safe base name: any path in it is discarded.
 

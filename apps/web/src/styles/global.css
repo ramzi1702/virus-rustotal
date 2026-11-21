@@ -684,3 +684,35 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .dialog__actions .button,
   .button--small { min-height: 44px; }
 }
+
+/* Leaderboard page */
+.leaderboard { display: flex; flex-direction: column; gap: 1rem; }
+.leaderboard__controls { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.board-wrapper { overflow-x: auto; }
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.board th,
+.board td { text-align: left; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
+.board th {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+}
+.board tbody tr:last-child td { border-bottom: none; }
+.board__number { text-align: right !important; white-space: nowrap; }
+.board__file { min-width: 9rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .board th,
+  .board td { padding: 0.6rem 0.5rem; }
+  /* The score already says it: keep the row on the screen. */
+  .board__level { display: none; }
+}
+.board__me td { background: var(--accent-soft); font-weight: 700; }
+.board__gap td { text-align: center; color: var(--muted); padding: 0.2rem; }

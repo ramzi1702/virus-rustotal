@@ -10,6 +10,12 @@ import type {
   UploadScanResponse,
 } from "../types/api";
 import type { LoginResponse, User } from "../types/auth";
+import type {
+  FileLeaderboard,
+  Metric,
+  Period,
+  UserLeaderboard,
+} from "../types/leaderboard";
 import type { UrlReport } from "../types/url";
 import { getToken, notifyUnauthorized } from "./auth";
 
@@ -189,6 +195,18 @@ export async function logoutAccount(): Promise<void> {
 export async function getMe(): Promise<User> {
   const user = await request<User>("/auth/me");
   return user as User;
+}
+
+/** GET /leaderboard/users - the top users, and the signed-in user's own rank. */
+export async function getUserLeaderboard(metric: Metric, period: Period): Promise<UserLeaderboard> {
+  const board = await request<UserLeaderboard>(`/leaderboard/users?metric=${metric}&period=${period}`);
+  return board as UserLeaderboard;
+}
+
+/** GET /leaderboard/files - the most dangerous files. */
+export async function getFileLeaderboard(period: Period): Promise<FileLeaderboard> {
+  const board = await request<FileLeaderboard>(`/leaderboard/files?period=${period}`);
+  return board as FileLeaderboard;
 }
 
 /** DELETE /scans/anonymous - admin only. Removes every scan that has no owner. */

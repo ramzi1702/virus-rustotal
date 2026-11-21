@@ -12,6 +12,7 @@ use crate::routes::{
     admin::delete_anonymous_scans,
     auth::{login, logout, me, register},
     health::health_check,
+    leaderboard::{files_leaderboard, users_leaderboard},
     scans::{delete_scan, get_scan, get_scan_correlations, list_scans, upload_file},
     urls::check_url_route,
 };
@@ -63,6 +64,10 @@ pub fn app(state: AppState) -> Router {
         .route("/auth/logout", post(logout))
         .route("/auth/me", get(me));
 
+    let leaderboard_routes = Router::new()
+        .route("/leaderboard/users", get(users_leaderboard))
+        .route("/leaderboard/files", get(files_leaderboard));
+
     // VR-113: each check makes the server fetch an outside site, so the number running at
     // once is capped (the API must not become a tool to flood other sites).
     let urls_routes = Router::new().route(
@@ -77,6 +82,7 @@ pub fn app(state: AppState) -> Router {
         .merge(scans_routes)
         .merge(auth_routes)
         .merge(urls_routes)
+        .merge(leaderboard_routes)
         .with_state(state)
         // VR-53 : Swagger UI sur /swagger-ui/, spec sur /api-docs/openapi.json
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))

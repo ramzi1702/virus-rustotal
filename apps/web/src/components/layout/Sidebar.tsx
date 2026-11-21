@@ -12,6 +12,7 @@ export default function Sidebar({ open, inert }: { open: boolean; inert: boolean
     { to: "/scans", label: "Scans", active: pathname.startsWith("/scans") && !onUpload },
     { to: "/scans/upload", label: "Upload", active: onUpload },
     { to: "/urls", label: "Check a URL", active: onUrls },
+    { to: "/leaderboard", label: "Leaderboard", active: pathname.startsWith("/leaderboard") },
   ];
 
   return (

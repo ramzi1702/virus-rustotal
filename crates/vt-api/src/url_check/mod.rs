@@ -151,6 +151,10 @@ pub async fn check_url(raw_url: &str) -> Result<UrlReport, ApiError> {
 
     let client = reqwest::Client::builder()
         .redirect(Policy::none()) // we follow redirects ourselves, checking each hop
+        // VR-113: the client resolves names only to public addresses (no DNS rebinding),
+        // and never goes through a proxy, which would resolve the name itself.
+        .dns_resolver(guard::PublicOnlyResolver)
+        .no_proxy()
         .timeout(REQUEST_TIMEOUT)
         .user_agent(USER_AGENT)
         .build()

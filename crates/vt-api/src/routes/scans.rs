@@ -394,6 +394,7 @@ fn temp_file_name(client_name: &str) -> String {
         (status = 401, description = "Jeton présent mais invalide ou expiré", body = ErrorResponse),
         (status = 409, description = "Un scan avec cet identifiant existe déjà", body = ErrorResponse),
         (status = 413, description = "Fichier au-delà de `MAX_UPLOAD_BYTES`", body = ErrorResponse),
+        (status = 503, description = "Trop d'analyses en cours, réessayer dans quelques secondes (en-tête Retry-After)", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
     )
 )]

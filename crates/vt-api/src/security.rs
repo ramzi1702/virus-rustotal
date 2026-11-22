@@ -31,6 +31,12 @@ img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self
 
 /// Uploads analysed at the same time. Further uploads get a 503 instead of queueing.
 pub const MAX_CONCURRENT_UPLOADS: usize = 4;
+/// URL checks running at the same time. Each one makes the server fetch an outside site
+/// (up to several redirects), so without a cap the API could be used to flood other sites.
+pub const MAX_CONCURRENT_URL_CHECKS: usize = 8;
+/// Sign-ups and logins running at the same time. Each one hashes a password with Argon2,
+/// which is slow on purpose: a burst of them could take all the CPU.
+pub const MAX_CONCURRENT_PASSWORD_CHECKS: usize = 8;
 
 /// Adds the security headers to every response.
 pub async fn security_headers(req: Request, next: Next) -> Response {
@@ -68,6 +74,15 @@ pub async fn security_headers(req: Request, next: Next) -> Response {
 pub fn upload_limiter(
     max: usize,
 ) -> impl Fn(Request, Next) -> std::pin::Pin<Box<dyn Future<Output = Response> + Send>> + Clone {
+    busy_limiter(max, "too many uploads in progress, retry in a few seconds")
+}
+
+/// Builds a middleware that lets at most `max` requests of a route run at the same time
+/// and answers the others at once with a 503 and `Retry-After`, instead of queueing them.
+pub fn busy_limiter(
+    max: usize,
+    message: &'static str,
+) -> impl Fn(Request, Next) -> std::pin::Pin<Box<dyn Future<Output = Response> + Send>> + Clone {
     let slots = Arc::new(Semaphore::new(max));
     move |req: Request, next: Next| {
         let slots = Arc::clone(&slots);
@@ -77,9 +92,7 @@ pub fn upload_limiter(
                 Err(_) => (
                     StatusCode::SERVICE_UNAVAILABLE,
                     [(header::RETRY_AFTER, "5")],
-                    Json(
-                        json!({ "error": "too many uploads in progress, retry in a few seconds" }),
-                    ),
+                    Json(json!({ "error": message })),
                 )
                     .into_response(),
             }
@@ -119,5 +132,21 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn a_busy_route_answers_503_with_its_own_message() {
+        let router = Router::new()
+            .route("/urls/check", get(|| async { "ok" }))
+            .layer(middleware::from_fn(busy_limiter(0, "too many URL checks")));
+        let res = router
+            .oneshot(Request::get("/urls/check").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(body, r#"{"error":"too many URL checks"}"#);
     }
 }

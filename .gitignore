@@ -1,25 +1,13 @@
-# These are some examples of commonly ignored file patterns.
-# You should customize this list as applicable to your project.
-# Learn more about .gitignore:
-#     https://www.atlassian.com/git/tutorials/saving-changes/gitignore
-
-# Maven
+# Build output (Cargo, Vite)
 target/
 dist/
 
-# Vim
+# Editor
 *.swp
 
-
-# .env
+# Secrets: real environment files (the *.example files are tracked)
 .env
 .env.production
-
-# project
-*.swp
-*.db
-*.sqlite
-*.sqlite3
 
 # Standalone legacy tool: lockfile is not tracked
 tools/vt-cli/Cargo.lock

@@ -15,7 +15,7 @@ A scripted walkthrough of the desktop app (VR-78), about 7 minutes, built on the
 3. Build and start the desktop app (the API address is baked in at build time):
    ```bash
    make vt-desktop-build
-   ./target/release/bundle/appimage/vt-desktop_5.0.1_amd64.AppImage
+   ./target/release/bundle/appimage/vt-desktop_5.1.0_amd64.AppImage
    ```
    Or install the `.deb` from `target/release/bundle/deb/`.
 4. The window opens at 1280 × 800; maximize it on a projector. Below 1024 pixels wide the app switches to its

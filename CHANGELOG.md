@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 5.1.0 — 2026-11
+
+### Security
+- **URL check: DNS rebinding blocked** (VR-113). The HTTP client resolves names through a resolver that only
+  hands out public addresses, so a name that passes the check cannot point to `127.0.0.1` or a private
+  address on the real connection or on a redirect.
+- **Costly routes capped** (VR-113): at most 8 URL checks and 8 sign-ups/logins (Argon2 password hashing) run
+  at once; the others get `503` with `Retry-After` instead of queueing.
 
 ### Added
 - **Demo data and screenshots** (VR-67). `make demo-seed` creates three demo accounts and twelve scans of the

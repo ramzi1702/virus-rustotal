@@ -1,5 +1,54 @@
 # Changelog
 
+## 5.0.0 — 2026-11
+
+### Breaking
+- **User accounts.** `POST /auth/register`, `/auth/login`, `/auth/logout` and `GET /auth/me`, with session
+  tokens (`Authorization: Bearer <token>`). Scans uploaded while logged in belong to that account.
+- **Only a scan's owner can delete it** (`DELETE /scans/{id}` now needs the owner's token). Anonymous scans can
+  only be removed in bulk by the admin.
+- The API loads every `.yar` / `.yara` rule under `YARA_RULES_PATH`, subfolders included (it used to read only
+  top-level `.yar` files), and stops at startup naming the broken file.
+
+### Added
+- **Website URL checker** (`POST /urls/check`, web page "Check a URL"): inspects a site without running it
+  (redirects, security headers, suspicious indicators, score). Refuses private, loopback and cloud-metadata
+  addresses and non-http(s) schemes (SSRF protection).
+- **Leaderboard** (`GET /leaderboard/users`, `/leaderboard/files`, web page with three tabs and a time range):
+  top users by scans or by malware found, with the user's own rank, and the most dangerous files.
+- **Admin account** created at startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, able to delete every anonymous scan.
+- **Scan history**: search, status and severity filters, sorting, pagination (`X-Total-Count`) and "My scans",
+  on the API (`GET /scans`) and the web page (state kept in the URL).
+- Web app: simple / advanced report view, every scan status handled, related scans on the detail page,
+  delete button for the owner, login and sign-up pages, responsive layout.
+- **Desktop production build**: `make vt-desktop-build` makes a `.deb` and an AppImage; the desktop build uses
+  hash routing so a reload works.
+- **YARA rules** for real malware families (WannaCry, ransom notes, SMB worms, mass mailers, PayPal phishing,
+  MPRESS / FSG / UPX packers, packed PE layouts), written from a real corpus.
+- **Real malware corpus test**: `make malware-corpus` and `make malware-test` scan
+  fabrimagic72/malware-samples through the API and write `docs/malware-corpus-report.md`
+  (detection 13 -> 82 of 105 samples; the corpus is gitignored and never executed).
+- Swagger UI at `/swagger-ui/` (OpenAPI spec at `/api-docs/openapi.json`).
+- Postman collection covering every route (47 requests, 93 tests).
+
+### Security
+- Security headers and a Content-Security-Policy on the API and the web app; stricter upload validation and
+  size limit (`MAX_UPLOAD_BYTES`); security tests.
+- `cargo audit` advisories cleared again (including RUSTSEC-2026-0592 in `url`).
+
+### Fixed
+- The EICAR rule matched any file containing the word "EICAR"; it now matches only the real test file.
+- Docker: the API image had no CA certificates, so every URL check failed with 500.
+
+### Changed
+- Web app checks: Prettier, Vitest unit tests, type-check and oxlint run in `make ci-fast` and in CI.
+- **Frozen versions**: Rust 1.100.0 (`rust-toolchain.toml`), exact JS versions, `--locked` builds, pinned
+  Docker images (`rust:1.100.0-trixie`, `oven/bun:1.4.4`, `nginx-unprivileged:1.31.7-alpine`, `postgres:18.7`).
+- README brought up to date (architecture, Tauri packages, desktop build, frozen versions, roadmap).
+
+### Removed
+- Unused dependencies: axum `macros` feature, `@types/node`, and the desktop app's `bun init` leftovers.
+
 ## 4.0.0 — 2026-11
 
 ### Breaking

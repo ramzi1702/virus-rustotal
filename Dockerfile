@@ -33,7 +33,7 @@ FROM debian:trixie-slim
 
 LABEL org.opencontainers.image.title="vt-api" \
       org.opencontainers.image.description="virus-rustotal REST API (Axum + yara-x)" \
-      org.opencontainers.image.version="4.0.0" \
+      org.opencontainers.image.version="5.0.0" \
       org.opencontainers.image.source="https://bitbucket.org/ramzi2641-pa/virus-rustotal/" \
       org.opencontainers.image.licenses="MIT"
 

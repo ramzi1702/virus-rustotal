@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: "{{authToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Returns the logged-in account', () => {
+          pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('userEmail'));
+      });
+    language: text/javascript
+order: 8000

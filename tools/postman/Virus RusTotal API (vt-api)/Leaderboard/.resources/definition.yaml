@@ -1,0 +1,3 @@
+$kind: collection
+description: "Top 20 users (by scans or by malware found) and the 20 most dangerous files, for a period: week, month or all."
+order: 6000

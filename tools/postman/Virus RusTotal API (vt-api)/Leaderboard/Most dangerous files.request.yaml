@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/leaderboard/files?period=month"
+method: GET
+queryParams:
+  - key: "period"
+    value: "month"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Entries are scored scans', () => {
+          const entries = pm.response.json().entries;
+          pm.expect(entries.length).to.be.at.most(20);
+          entries.forEach(e => {
+              pm.expect(e).to.include.keys('rank', 'scan_id', 'file_name', 'score', 'level', 'owner');
+              pm.expect(e.score).to.be.above(0);
+          });
+          const scores = entries.map(e => e.score);
+          pm.expect(scores).to.eql([...scores].sort((a, b) => b - a));
+      });
+    language: text/javascript
+order: 3000

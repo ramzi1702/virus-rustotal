@@ -1,0 +1,3 @@
+$kind: collection
+description: "Inspects a website without running it. The API refuses private, loopback and cloud-metadata addresses (SSRF protection) and every scheme other than http and https."
+order: 5000

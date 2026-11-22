@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{adminEmail}}",
+      "password": "{{adminPassword}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Opt-in: runs only when the environment sets adminEmail and adminPassword
+      // (the API's ADMIN_EMAIL / ADMIN_PASSWORD). Keep them in the environment's current value,
+      // or a local environment: never commit them.
+      pm.collectionVariables.unset('adminToken');
+      if (!pm.environment.get('adminEmail') || !pm.environment.get('adminPassword')) {
+          console.log('Admin requests skipped: set adminEmail and adminPassword in the environment to run them.');
+          pm.execution.skipRequest();
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('The account is an administrator', () => pm.expect(pm.response.json().user.is_admin).to.eql(true));
+      pm.collectionVariables.set('adminToken', pm.response.json().token);
+    language: text/javascript
+order: 3000

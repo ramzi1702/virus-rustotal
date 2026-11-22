@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Demo data and screenshots** (VR-67). `make demo-seed` creates three demo accounts and twelve scans of the
+  harmless sample files through the API; `make demo-screenshots` re-takes the web app screenshots in
+  `docs/screenshots/` with Playwright (its own `tools/screenshots/` package, not an app dependency).
+  See `docs/demo-data.md`.
+
 ## 5.0.1 — 2026-11
 
 ### Fixed

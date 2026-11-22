@@ -1,4 +1,4 @@
-.PHONY: setup docker-setup db vt-desktop vt-desktop-build vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test
+.PHONY: setup docker-setup db vt-desktop vt-desktop-build vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test demo-seed demo-screenshots
 # Bun's installer only updates ~/.bashrc: make bun reachable from shells opened before setup
 # (and from tools that do not read ~/.bashrc).
 export PATH := $(HOME)/.bun/bin:$(PATH)
@@ -65,3 +65,16 @@ malware-corpus:
 
 malware-test:
 	./scripts/malware-test.sh
+
+# Demo data (VR-67): three demo accounts and a dozen scans of the harmless files in tests/sample-files.
+# Needs the API running (make vt-api). Use a demo or development database: the demo password is public.
+demo-seed:
+	./scripts/demo-seed.sh
+
+# Re-takes docs/screenshots with a headless Chromium (Playwright, in tools/screenshots, not part of the app).
+# Needs the API with the demo data and the web app running (make vt-web). Override WEB_URL / VT_API_URL.
+WEB_URL ?= http://localhost:5173
+VT_API_URL ?= http://localhost:9001
+demo-screenshots:
+	cd tools/screenshots && bun install --frozen-lockfile && bunx playwright install chromium
+	cd tools/screenshots && bun run shots.ts $(WEB_URL) $(VT_API_URL) ../../docs/screenshots

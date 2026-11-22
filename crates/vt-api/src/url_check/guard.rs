@@ -129,6 +129,33 @@ pub async fn resolve_public_addrs(target: &SafeTarget) -> Result<Vec<IpAddr>, Ap
     Ok(addrs)
 }
 
+/// DNS resolver given to the HTTP client: it only ever hands out public addresses.
+///
+/// Checking a host with [`resolve_public_addrs`] and then letting the HTTP client resolve
+/// it a second time leaves a gap (DNS rebinding): an attacker's DNS server can answer with
+/// a public address for the check and `127.0.0.1` a moment later for the real connection.
+/// With this resolver the client cannot connect anywhere the check did not approve, on
+/// the first request and on every redirect.
+pub struct PublicOnlyResolver;
+
+impl reqwest::dns::Resolve for PublicOnlyResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let host = name.as_str().to_string();
+        Box::pin(async move {
+            // Port 0: reqwest puts the URL's port back in afterwards.
+            let addrs: Vec<std::net::SocketAddr> =
+                tokio::net::lookup_host((host.as_str(), 0)).await?.collect();
+            if addrs.is_empty() {
+                return Err(format!("{host} did not resolve to any address").into());
+            }
+            if !addrs.iter().all(|a| is_public_ip(a.ip())) {
+                return Err(format!("{host} resolves to an internal address").into());
+            }
+            Ok(Box::new(addrs.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,5 +244,41 @@ mod tests {
     fn parse_url_keeps_explicit_port() {
         let t = parse_url("http://example.com:8080/x").unwrap();
         assert_eq!(t.port, 8080);
+    }
+
+    /// Even if the first check is skipped or fooled, a client built with the resolver
+    /// refuses to connect to a name that points to the machine itself.
+    #[tokio::test]
+    async fn the_http_client_cannot_reach_localhost_by_name() {
+        // A real server on this machine, so a refusal cannot be a plain "connection refused".
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                let _ = listener.accept().await;
+            }
+        });
+
+        let client = reqwest::Client::builder()
+            .dns_resolver(PublicOnlyResolver)
+            .no_proxy()
+            .build()
+            .unwrap();
+        let err = client
+            .get(format!("http://localhost:{port}/"))
+            .send()
+            .await
+            .expect_err("localhost must not be reachable");
+        let mut source: Option<&dyn std::error::Error> = Some(&err);
+        let mut chain = String::new();
+        while let Some(e) = source {
+            chain.push_str(&e.to_string());
+            chain.push(' ');
+            source = e.source();
+        }
+        assert!(
+            chain.contains("internal address"),
+            "unexpected error: {chain}"
+        );
     }
 }

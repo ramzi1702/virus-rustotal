@@ -68,6 +68,7 @@ pub struct LoginResponse {
         (status = 400, description = "Données invalides", body = ErrorResponse),
         (status = 409, description = "Un compte existe déjà avec cet email", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
+        (status = 503, description = "Trop de requêtes en cours, réessayer dans quelques secondes (en-tête Retry-After)", body = ErrorResponse),
     )
 )]
 pub async fn register(
@@ -122,6 +123,7 @@ pub async fn register(
         (status = 401, description = "Email ou mot de passe incorrect", body = ErrorResponse),
         (status = 429, description = "Trop d'échecs, réessayer plus tard", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
+        (status = 503, description = "Trop de requêtes en cours, réessayer dans quelques secondes (en-tête Retry-After)", body = ErrorResponse),
     )
 )]
 pub async fn login(

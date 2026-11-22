@@ -5,7 +5,7 @@
 // is loaded again each time the URL changes.
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { deleteAnonymousScans, listScans } from "../lib/api";
+import { listScans } from "../lib/api";
 import { useAuth } from "../lib/authContext";
 import {
   hasActiveFilters,
@@ -19,6 +19,7 @@ import { EmptyState, ErrorMessage, Loading } from "../components/ui/States";
 import Pagination from "../components/history/Pagination";
 import ScansTable from "../components/history/ScansTable";
 import ScansToolbar from "../components/history/ScansToolbar";
+import DeleteAnonymousButton from "../components/scan/DeleteAnonymousButton";
 import type { ScanPage } from "../types/api";
 
 /** The answer for one URL: a page of scans, or an error message. */
@@ -78,18 +79,6 @@ export default function ScansPage() {
   /** Changing the search, a filter or the sort goes back to the first page. */
   function update(changes: Partial<HistoryFilters>) {
     setSearchParams(writeFilters({ ...filters, page: 1, ...changes }));
-  }
-
-  /** Admin only: deletes every scan that has no owner, after a confirmation. */
-  async function removeAnonymous() {
-    if (!window.confirm("Delete ALL anonymous scans? This cannot be undone.")) return;
-    try {
-      const deleted = await deleteAnonymousScans();
-      setAdminMessage(`${deleted} anonymous scan(s) deleted.`);
-      setReloadCount((n) => n + 1);
-    } catch (err) {
-      setAdminMessage((err as Error).message);
-    }
   }
 
   function clearFilters() {
@@ -166,9 +155,12 @@ export default function ScansPage() {
       )}
       {user?.is_admin && (
         <div className="admin-bar">
-          <button type="button" className="button button--danger" onClick={removeAnonymous}>
-            Delete all anonymous scans
-          </button>
+          <DeleteAnonymousButton
+            onDeleted={(count) => {
+              setAdminMessage(`${count} anonymous scan(s) deleted.`);
+              setReloadCount((n) => n + 1);
+            }}
+          />
           {adminMessage && <span className="muted">{adminMessage}</span>}
         </div>
       )}

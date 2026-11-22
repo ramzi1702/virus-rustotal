@@ -25,6 +25,7 @@ pub struct CheckUrlRequest {
         (status = 400, description = "URL invalide ou adresse interne refusée", body = ErrorResponse),
         (status = 502, description = "Le site n'a pas pu être contacté", body = ErrorResponse),
         (status = 500, description = "Erreur interne", body = ErrorResponse),
+        (status = 503, description = "Trop de requêtes en cours, réessayer dans quelques secondes (en-tête Retry-After)", body = ErrorResponse),
     )
 )]
 pub async fn check_url_route(

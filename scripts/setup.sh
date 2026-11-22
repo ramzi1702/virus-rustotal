@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 # YARA-X build deps + Tauri prerequisites (https://v2.tauri.app/start/prerequisites/#linux)
 APT_PACKAGES=(
-    build-essential curl wget file unzip pkg-config cmake clang protobuf-compiler libssl-dev
+    build-essential curl wget file unzip p7zip-full jq pkg-config cmake clang protobuf-compiler libssl-dev
     libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
 )
 CARGO_TOOLS=(cargo-nextest cargo-audit cargo-deny cargo-watch)

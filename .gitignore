@@ -23,3 +23,6 @@ dist/
 
 # Standalone legacy tool: lockfile is not tracked
 tools/vt-cli/Cargo.lock
+
+# Live malware corpus (make malware-corpus, VR-117): NEVER commit
+tests/malware-corpus/

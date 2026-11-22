@@ -188,6 +188,19 @@ Other targets: `fmt` (formats code), `check`, `clippy`, `test`, `audit`, `deny`.
 `bitbucket-pipelines.yml` runs a **lightweight** check on pull requests: rustfmt, cargo-deny and the web lint/build.
 It compiles no Rust, to fit the build-minute quota, so clippy and the tests run locally only.
 
+### Real malware corpus
+
+```bash
+make malware-corpus   # clone fabrimagic72/malware-samples (pinned) into tests/malware-corpus/
+make malware-test     # needs `make vt-api`; writes docs/malware-corpus-report.md
+```
+
+> **Live malware.** `tests/malware-corpus/` is gitignored and must never be committed or shipped.
+> Archives (password `infected`) are extracted to a temp dir, uploaded to the API and deleted; nothing is executed.
+> Needs `7z` and `jq` (installed by `make setup`). Not run in CI.
+
+Latest results: [docs/malware-corpus-report.md](docs/malware-corpus-report.md).
+
 Accepted advisories are documented in [`.cargo/audit.toml`](.cargo/audit.toml) and [`deny.toml`](deny.toml).
 
 ---

@@ -18,17 +18,24 @@ graph TD
     end
 
     subgraph Backend
-        API["REST API (crates/vt-api)<br/>Axum · SQLx"]
-        DB[("PostgreSQL 18")]
+        API["REST API (crates/vt-api)<br/>Axum · SQLx · Swagger UI"]
+        DB[("PostgreSQL 18<br/>users · sessions · scans")]
     end
 
     Core["Analysis engine (crates/vt-core)<br/>yara-x · goblin · lopdf · zip · image"]
+    Rules[/"YARA rules (yara-rules/)"/]
+    Sites(["Websites (URL check)"])
 
-    Web -->|HTTP / JSON| API
-    Desktop -->|HTTP / JSON| API
+    Web -->|HTTP / JSON · Bearer token| API
+    Desktop -->|HTTP / JSON · Bearer token| API
     API -->|SQLx + migrations| DB
     API -->|library calls| Core
+    Rules -->|compiled at startup| Core
+    API -->|fetches the page, never runs it| Sites
 ```
+
+The web app and the desktop app share the same React code: the desktop app is a Tauri window
+around the web app's production build (hash routing, API URL baked in at build time).
 
 | Component | Description |
 |---|---|
@@ -39,8 +46,10 @@ graph TD
 | [`tools/postman`](tools/postman) | Postman collection (all vt-api routes, with tests) and local environment. |
 | [`tools/vt-cli`](tools/vt-cli) | *Legacy.* Command-line scanner used before the API existed. Standalone, outside the workspace and CI. |
 | `migrations/` | SQL migrations (embedded in vt-api, applied on startup). |
-| `yara-rules/` | YARA rules loaded by the API (`*.yar` / `*.yara`). |
+| `yara-rules/` | YARA rules compiled by the API at startup (`*.yar` / `*.yara`, subfolders included). |
 | `tests/sample-files/` | Test samples (EICAR test file, PE, ELF, PDF, ZIP, PNG). |
+| `scripts/` | Setup, local CI and malware-corpus scripts called by the `Makefile`. |
+| `docs/` | Generated reports ([malware corpus results](docs/malware-corpus-report.md)). |
 
 ## What a scan reports
 
@@ -96,7 +105,14 @@ On Debian/Ubuntu, `make setup` installs everything below except Docker (system p
 - **Rust** (stable, edition 2024), plus `cmake`, `clang`, `pkg-config` and `protobuf-compiler` to build YARA-X.
 - **Bun** for the web and desktop apps.
 - **Docker** for PostgreSQL (`make docker-setup` on Debian/Ubuntu).
-- Desktop app only: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (WebKitGTK on Linux).
+- Desktop app only: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu:
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev \
+      build-essential curl wget file libssl-dev
+  ```
+
+- Malware corpus only: `p7zip-full` and `jq`.
 - Dev tools: `cargo install --locked cargo-nextest cargo-audit cargo-deny cargo-watch`
 
 ### Run
@@ -106,6 +122,13 @@ docker compose up -d --wait db   # PostgreSQL on 127.0.0.1:9002
 make vt-api                      # API on http://127.0.0.1:9001 (auto-reload, reads .env.development)
 make vt-web                      # Web app on http://localhost:5173
 make vt-desktop                  # Desktop app (starts the web dev server itself)
+```
+
+Packaged desktop app (`.deb` and AppImage on Linux, in `target/release/bundle/`):
+
+```bash
+make vt-desktop-build                                    # API at http://localhost:9001
+VITE_API_URL=https://api.example.org make vt-desktop-build   # another API address
 ```
 
 ### Configuration
@@ -156,6 +179,7 @@ Good to know:
 | Method | Route | Description | Responses |
 |---|---|---|---|
 | `GET` | `/health` | Liveness check | `200` |
+| `GET` | `/swagger-ui/` | Interactive API documentation (OpenAPI spec at `/api-docs/openapi.json`) | `200` |
 | `POST` | `/scans/upload` | Scan a file (multipart, field `file`) | `201` report, `400` missing/empty file, `413` too large |
 | `GET` | `/scans?limit=&offset=&sort=&order=&status=&severity=&q=&mine=` | List scans: paginated, sortable and filterable, newest first by default (`limit` default 100, max 500). Total in the `X-Total-Count` header. `mine=true` lists only the signed-in user's scans (token required) | `200` array, `204` if none, `400` invalid value |
 | `GET` | `/scans/{id}` | Get one report | `200`, `404` |
@@ -208,9 +232,10 @@ Accepted advisories are documented in [`.cargo/audit.toml`](.cargo/audit.toml) a
 
 ## Roadmap
 
-- User accounts and authentication (the `users` table exists, no endpoints yet).
-- OpenAPI / Swagger documentation.
 - TLSH fuzzy hashing (the `tlsh` field is reserved and always `null` for now).
 - Exposing PDF CDR through the API.
+- More YARA coverage: Satan, trickbot and other packed samples are still only flagged `low`
+  (see the [malware corpus report](docs/malware-corpus-report.md)).
+- Desktop bundles for Windows and macOS (only the Linux `.deb` / AppImage are validated).
 
 See [CHANGELOG.md](CHANGELOG.md) for the release history.

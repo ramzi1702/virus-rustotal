@@ -231,6 +231,16 @@ make malware-test     # needs `make vt-api`; writes docs/malware-corpus-report.m
 
 Latest results: [docs/malware-corpus-report.md](docs/malware-corpus-report.md).
 
+### Demo data and screenshots
+
+```bash
+make demo-seed          # needs `make vt-api`: 3 demo accounts, 12 scans of the harmless sample files
+make demo-screenshots   # needs `make vt-web` too: re-takes docs/screenshots/*.png (Playwright)
+```
+
+Accounts, what each scan shows, and the screenshots: [docs/demo-data.md](docs/demo-data.md).
+The demo password is public: seed only a demo or development database.
+
 ### Frozen dependencies
 
 Versions are frozen for the final delivery:

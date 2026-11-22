@@ -1,5 +1,5 @@
 // src/router.tsx
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, createHashRouter, Navigate } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
 import ScansPage from "./pages/ScansPage";
 import UploadPage from "./pages/UploadPage";
@@ -10,7 +10,12 @@ import LeaderboardPage from "./pages/LeaderboardPage";
 import ScanDetailPage from "./pages/ScanDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
-export const router = createBrowserRouter([
+// The desktop build (Tauri) sets VITE_ROUTER=hash: its webview serves files from a custom
+// protocol with no SPA fallback, so a reload on /scans/:id must not hit the "server".
+// The web build keeps clean URLs (nginx falls back to index.html).
+const createRouter = import.meta.env.VITE_ROUTER === "hash" ? createHashRouter : createBrowserRouter;
+
+export const router = createRouter([
   {
     path: "/",
     element: <AppLayout />,

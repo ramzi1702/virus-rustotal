@@ -1,4 +1,4 @@
-.PHONY: setup docker-setup vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test
+.PHONY: setup docker-setup vt-desktop vt-desktop-build vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test
 # Bun's installer only updates ~/.bashrc: make bun reachable from shells opened before setup
 # (and from tools that do not read ~/.bashrc).
 export PATH := $(HOME)/.bun/bin:$(PATH)
@@ -13,6 +13,10 @@ docker-setup:
 
 vt-desktop:
 	bun run --cwd apps/desktop tauri dev
+# Packaged desktop app (.deb + AppImage) in target/release/bundle/. The API URL is baked in
+# at build time: VITE_API_URL=https://... make vt-desktop-build
+vt-desktop-build:
+	bun run --cwd apps/desktop tauri build
 vt-web:
 	bun run --cwd apps/web dev
 vt-api:

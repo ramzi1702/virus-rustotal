@@ -4,7 +4,7 @@ A self-hosted malware analysis platform inspired by VirusTotal, written in Rust.
 Upload a file and get a static analysis report: hashes, YARA signature matches, binary/document
 metadata, suspicious strings, a 0–100 threat score, and correlations with previously scanned files.
 
-ESGI annual project — Group 13 · Version **5.0.0** · MIT licence
+ESGI annual project — Group 13 · Version **5.0.1** · MIT licence
 
 ---
 
@@ -118,11 +118,16 @@ On Debian/Ubuntu, `make setup` installs everything below except Docker (system p
 ### Run
 
 ```bash
-docker compose up -d --wait db   # PostgreSQL on 127.0.0.1:9002
+make db                          # PostgreSQL on 127.0.0.1:9002 (credentials from .env.development)
 make vt-api                      # API on http://127.0.0.1:9001 (auto-reload, reads .env.development)
 make vt-web                      # Web app on http://localhost:5173
 make vt-desktop                  # Desktop app (starts the web dev server itself)
 ```
+
+Local development needs no `.env`: `make db`, `make vt-api` and `make test-db` all use `.env.development`.
+The Docker quick start (`.env`) and local development use the same database volume. Postgres sets its user and
+password only when the volume is first created, so to switch from one to the other, remove the volume first:
+`docker compose down -v` (this deletes the stored scans and accounts).
 
 Packaged desktop app (`.deb` and AppImage on Linux, in `target/release/bundle/`):
 

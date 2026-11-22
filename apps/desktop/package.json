@@ -1,16 +1,11 @@
 {
   "name": "desktop",
-  "module": "index.ts",
   "type": "module",
   "private": true,
   "scripts": {
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.3",
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
+    "@tauri-apps/cli": "2.12.3"
   }
 }

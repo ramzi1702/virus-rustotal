@@ -102,8 +102,8 @@ curl -F file=@tests/sample-files/eicar.com http://localhost:9001/scans/upload
 
 On Debian/Ubuntu, `make setup` installs everything below except Docker (system packages via `sudo apt`, Rust, cargo tools, Bun, JS dependencies). `make docker-setup` installs Docker Engine and the Compose plugin.
 
-- **Rust** (stable, edition 2024), plus `cmake`, `clang`, `pkg-config` and `protobuf-compiler` to build YARA-X.
-- **Bun** for the web and desktop apps.
+- **Rust 1.100.0** (edition 2024), pinned in `rust-toolchain.toml`: rustup installs it on the first build. Plus `cmake`, `clang`, `pkg-config` and `protobuf-compiler` to build YARA-X.
+- **Bun** (1.4.4, the version used in CI and in the web image) for the web and desktop apps.
 - **Docker** for PostgreSQL (`make docker-setup` on Debian/Ubuntu).
 - Desktop app only: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu:
 
@@ -225,6 +225,20 @@ make malware-test     # needs `make vt-api`; writes docs/malware-corpus-report.m
 > Needs `7z` and `jq` (installed by `make setup`). Not run in CI.
 
 Latest results: [docs/malware-corpus-report.md](docs/malware-corpus-report.md).
+
+### Frozen dependencies
+
+Versions are frozen for the final delivery:
+
+| What | Where |
+|---|---|
+| Rust toolchain | `rust-toolchain.toml` (1.100.0) |
+| Rust crates | `Cargo.lock`; `make ci-fast`, the API image and CI build with `--locked`, so a changed lockfile fails |
+| JS packages | exact versions (no `^` / `~`) in `apps/*/package.json`, plus `bun.lock`; installs use `--frozen-lockfile` |
+| Docker images | exact tags: `rust:1.100.0-trixie`, `oven/bun:1.4.4`, `nginx-unprivileged:1.31.7-alpine`, `postgres:18.7` |
+
+To upgrade something, change its version on purpose, refresh the lockfile (`cargo update -p <crate>`,
+`bun add <pkg>@<version>`) and run `make ci-full`.
 
 Accepted advisories are documented in [`.cargo/audit.toml`](.cargo/audit.toml) and [`deny.toml`](deny.toml).
 

@@ -22,13 +22,13 @@ echo "==> Format"
 cargo fmt --all -- --check
 
 echo "==> Workspace check"
-cargo check --workspace --all-targets
+cargo check --workspace --all-targets --locked
 
 echo "==> Clippy (warnings denied)"
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --locked -- -D warnings
 
 echo "==> Tests with nextest"
-cargo nextest run --workspace
+cargo nextest run --workspace --locked
 
 echo "==> Web app: format, type-check, lint (warnings denied), tests"
 (

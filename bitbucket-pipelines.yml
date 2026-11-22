@@ -15,7 +15,7 @@ definitions:
   steps:
     - step: &rust-light
         name: Rust format + dependency policy (no compilation)
-        image: rust:1-trixie
+        image: rust:1.100.0-trixie
         caches:
           - cargo-registry
         script:
@@ -28,7 +28,7 @@ definitions:
 
     - step: &web
         name: Web app format + lint + tests + build
-        image: oven/bun:1
+        image: oven/bun:1.4.4
         caches:
           - bun
         script:

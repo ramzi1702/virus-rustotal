@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Stage 1: build ----
-FROM oven/bun:1 AS build
+FROM oven/bun:1.4.4 AS build
 WORKDIR /app
 
 COPY package.json bun.lock* bun.lockb* ./
@@ -16,7 +16,7 @@ RUN bun run build
 
 # ---- Stage 2: serve ----
 # Variante nginx qui tourne sans root et écoute sur 8080
-FROM nginxinc/nginx-unprivileged:alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 LABEL org.opencontainers.image.title="vt-web" \
       org.opencontainers.image.description="virus-rustotal web interface (React)" \
       org.opencontainers.image.version="4.0.0" \

@@ -4,7 +4,7 @@
 
 # ---- Stage 1: build ----
 # Même base Debian (trixie, stable actuelle) que l'image finale, pour éviter les soucis de glibc.
-FROM rust:1-trixie AS builder
+FROM rust:1.100.0-trixie AS builder
 WORKDIR /app
 
 # Dépendances de build de YARA-X

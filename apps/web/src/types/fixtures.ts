@@ -48,7 +48,11 @@ export const failedReport = {
 } satisfies ScanReport;
 
 export const correlations = [
-  { other_id: "00000000-0000-0000-0000-00000000000b", score: 100, reasons: ["Identical SHA-256 hash"] },
+  {
+    other_id: "00000000-0000-0000-0000-00000000000b",
+    score: 100,
+    reasons: ["Identical SHA-256 hash"],
+  },
   {
     other_id: "00000000-0000-0000-0000-00000000000c",
     score: 67,

@@ -13,8 +13,10 @@ type Props = {
 export default function Header({ menuOpen, onMenuClick, burgerRef }: Props) {
   const matches = useMatches();
   const title =
-    [...matches].reverse().map((m) => (m.handle as RouteHandle | undefined)?.title).find(Boolean) ??
-    "Virus Rustotal";
+    [...matches]
+      .reverse()
+      .map((m) => (m.handle as RouteHandle | undefined)?.title)
+      .find(Boolean) ?? "Virus Rustotal";
 
   return (
     <header className="header">

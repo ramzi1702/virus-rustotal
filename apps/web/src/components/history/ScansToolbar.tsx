@@ -88,7 +88,9 @@ export default function ScansToolbar({
           <span>Status</span>
           <select
             value={filters.status}
-            onChange={(event) => onChange({ status: event.target.value as HistoryFilters["status"] })}
+            onChange={(event) =>
+              onChange({ status: event.target.value as HistoryFilters["status"] })
+            }
           >
             <option value="">All</option>
             {SCAN_STATUSES.map((status) => (

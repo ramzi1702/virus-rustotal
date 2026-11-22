@@ -1,0 +1,7 @@
+dist
+node_modules
+bun.lock
+public
+# Hand-aligned stylesheet and prose: not reformatted
+*.css
+*.md

@@ -23,11 +23,7 @@ export default function Sidebar({ open, inert }: { open: boolean; inert: boolean
       </div>
       <nav aria-label="Main navigation">
         {links.map(({ to, label, active }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={`nav-link ${active ? "nav-link--active" : ""}`}
-          >
+          <NavLink key={to} to={to} className={`nav-link ${active ? "nav-link--active" : ""}`}>
             {label}
           </NavLink>
         ))}

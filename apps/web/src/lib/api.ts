@@ -10,12 +10,7 @@ import type {
   UploadScanResponse,
 } from "../types/api";
 import type { LoginResponse, User } from "../types/auth";
-import type {
-  FileLeaderboard,
-  Metric,
-  Period,
-  UserLeaderboard,
-} from "../types/leaderboard";
+import type { FileLeaderboard, Metric, Period, UserLeaderboard } from "../types/leaderboard";
 import type { UrlReport } from "../types/url";
 import { getToken, notifyUnauthorized } from "./auth";
 
@@ -199,7 +194,9 @@ export async function getMe(): Promise<User> {
 
 /** GET /leaderboard/users - the top users, and the signed-in user's own rank. */
 export async function getUserLeaderboard(metric: Metric, period: Period): Promise<UserLeaderboard> {
-  const board = await request<UserLeaderboard>(`/leaderboard/users?metric=${metric}&period=${period}`);
+  const board = await request<UserLeaderboard>(
+    `/leaderboard/users?metric=${metric}&period=${period}`,
+  );
   return board as UserLeaderboard;
 }
 

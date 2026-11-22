@@ -94,12 +94,14 @@ export default function LeaderboardPage() {
   } else if ("files" in ready) {
     content = <FilesTable board={ready.files} />;
   } else {
-    content = <UsersTable
+    content = (
+      <UsersTable
         board={ready.users}
         metric={board}
         signedIn={user !== null}
         authLoading={authLoading}
-      />;
+      />
+    );
   }
 
   return (
@@ -198,9 +200,7 @@ function UsersTable({
         </p>
       )}
       {signedIn && board.me === null && (
-        <p className="muted">
-          You are not ranked yet: nothing counts for you in this time range.
-        </p>
+        <p className="muted">You are not ranked yet: nothing counts for you in this time range.</p>
       )}
     </>
   );

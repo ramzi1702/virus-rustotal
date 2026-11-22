@@ -133,7 +133,9 @@ function ZipDetails({ meta }: { meta: ZipMetadata }) {
             {files.map((file, i) => (
               <li key={i}>
                 <code>{file.path}</code>{" "}
-                <span className="muted">{file.is_directory ? "folder" : formatBytes(file.size)}</span>
+                <span className="muted">
+                  {file.is_directory ? "folder" : formatBytes(file.size)}
+                </span>
               </li>
             ))}
           </ul>

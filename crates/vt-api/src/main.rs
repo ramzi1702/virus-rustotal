@@ -17,7 +17,6 @@ use vt_api::db::db;
 use vt_api::{config::Config, state::AppState};
 
 use vt_core::yara_scan::YaraScanner;
-use vt_core::yara_scan::load_yara_rules;
 
 #[tokio::main]
 async fn main() {
@@ -33,9 +32,10 @@ async fn main() {
         .init();
 
     let config = Config::from_env();
-    let rule_source = load_yara_rules(&config.yara_rules_path);
-    let yara_scanner =
-        YaraScanner::from_source(&rule_source).expect("failed to compile YARA rules");
+    // Every `.yar` / `.yara` file under the rules directory, subfolders included.
+    // A broken file stops the API at startup with its path in the message.
+    let yara_scanner = YaraScanner::from_directory(&config.yara_rules_path)
+        .unwrap_or_else(|e| panic!("failed to load YARA rules: {e}"));
 
     let db = db().await;
 

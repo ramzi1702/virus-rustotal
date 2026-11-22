@@ -1,4 +1,4 @@
-.PHONY: setup docker-setup vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny
+.PHONY: setup docker-setup vt-desktop vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test
 # Bun's installer only updates ~/.bashrc: make bun reachable from shells opened before setup
 # (and from tools that do not read ~/.bashrc).
 export PATH := $(HOME)/.bun/bin:$(PATH)
@@ -48,3 +48,11 @@ audit:
 
 deny:
 	cargo deny check
+
+# Real malware corpus (VR-117): LIVE samples, gitignored, never executed, never shipped.
+# malware-test needs the API running (make vt-api) and writes docs/malware-corpus-report.md.
+malware-corpus:
+	./scripts/malware-corpus.sh
+
+malware-test:
+	./scripts/malware-test.sh

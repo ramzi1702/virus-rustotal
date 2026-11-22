@@ -1,0 +1,20 @@
+$kind: http-request
+description: "Swagger UI for the same spec: {{baseUrl}}/swagger-ui/"
+url: "{{baseUrl}}/api-docs/openapi.json"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Spec documents every route', () => {
+          const paths = Object.keys(pm.response.json().paths);
+          pm.expect(paths).to.include.members([
+              '/health',
+              '/scans', '/scans/upload', '/scans/{id}', '/scans/{id}/correlations', '/scans/anonymous',
+              '/auth/register', '/auth/login', '/auth/logout', '/auth/me',
+              '/urls/check',
+              '/leaderboard/users', '/leaderboard/files',
+          ]);
+      });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,22 @@
+$kind: http-request
+description: "`mine=true` lists only the logged-in user's scans (token required)."
+url: "{{baseUrl}}/scans?mine=true"
+method: GET
+queryParams:
+  - key: "mine"
+    value: "true"
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: "{{authToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Lists exactly the scan uploaded in this run', () => {
+          const ids = pm.response.json().map(r => r.id);
+          pm.expect(ids).to.eql([pm.collectionVariables.get('scanId')]);
+      });
+    language: text/javascript
+order: 5000

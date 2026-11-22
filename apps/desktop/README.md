@@ -14,7 +14,7 @@ The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS
 ```bash
 bun install
 bun run tauri dev     # or `make vt-desktop` from the repository root; starts the web dev server too
-bun run tauri build   # native bundles in src-tauri/target/release/bundle/
+bun run tauri build   # native bundles in target/release/bundle/ at the repository root (or `make vt-desktop-build`)
 ```
 
 The Rust side (`src-tauri/`) is a member of the root Cargo workspace.

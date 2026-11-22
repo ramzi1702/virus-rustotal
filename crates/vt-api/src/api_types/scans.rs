@@ -1,6 +1,7 @@
 //! DB row type for the `scans` table, and conversions to/from `vt_core::models::ScanReport`.
 
 use chrono::{DateTime, Utc};
+use serde::Serialize;
 use sqlx::types::Json;
 use uuid::Uuid;
 
@@ -30,6 +31,31 @@ pub struct ScanRow {
     pub scanned_at: Option<DateTime<Utc>>,
     pub error_message: Option<String>,
     pub created_at: DateTime<Utc>,
+    /// Account that uploaded the scan. `None` for an anonymous upload, or once the
+    /// account was deleted (`ON DELETE SET NULL`).
+    pub user_id: Option<Uuid>,
+}
+
+/// A scan report as the API sends it to one viewer: the report itself, plus whether
+/// it belongs to whoever is asking. The flag depends on the request, so it lives here and
+/// not in `vt_core::models::ScanReport`, which the desktop app and the CLI share.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct ScanView {
+    #[serde(flatten)]
+    pub report: ScanReport,
+    /// True when the signed-in user uploaded this scan, so they may delete it.
+    /// Always false for an anonymous request or an anonymous upload.
+    pub is_mine: bool,
+}
+
+impl ScanView {
+    pub fn from_row(row: ScanRow, viewer: Option<Uuid>) -> Result<Self, ScanConversionError> {
+        let is_mine = matches!((row.user_id, viewer), (Some(owner), Some(me)) if owner == me);
+        Ok(Self {
+            report: ScanReport::try_from(row)?,
+            is_mine,
+        })
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -44,7 +70,7 @@ pub enum ScanConversionError {
     InvalidSeverityScore(i32),
 }
 
-fn status_to_db(status: ScanStatus) -> &'static str {
+pub(crate) fn status_to_db(status: ScanStatus) -> &'static str {
     match status {
         ScanStatus::Pending => "pending",
         ScanStatus::Processing => "processing",
@@ -63,7 +89,7 @@ fn status_from_db(value: &str) -> Result<ScanStatus, ScanConversionError> {
     }
 }
 
-fn severity_level_to_db(level: SeverityLevel) -> &'static str {
+pub(crate) fn severity_level_to_db(level: SeverityLevel) -> &'static str {
     match level {
         SeverityLevel::Clean => "clean",
         SeverityLevel::Low => "low",
@@ -82,6 +108,36 @@ fn severity_level_from_db(value: &str) -> Result<SeverityLevel, ScanConversionEr
         "critical" => Ok(SeverityLevel::Critical),
         other => Err(ScanConversionError::UnknownSeverityLevel(other.to_string())),
     }
+}
+
+/// Removes every NUL character (`\u{0}`) from the text of a report.
+///
+/// Files are attacker-controlled: a PDF title or a string pulled out of a binary can
+/// contain NUL, and PostgreSQL refuses it in both `TEXT` and `JSONB` columns, which
+/// turned such an upload into a 500. The report goes through JSON so that every
+/// string is cleaned, including those nested in the metadata and YARA matches.
+pub fn strip_nul_chars(report: ScanReport) -> Result<ScanReport, serde_json::Error> {
+    fn clean(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::String(s) if s.contains('\0') => s.retain(|c| c != '\0'),
+            serde_json::Value::Array(items) => items.iter_mut().for_each(clean),
+            serde_json::Value::Object(map) => {
+                let dirty_keys: Vec<String> =
+                    map.keys().filter(|k| k.contains('\0')).cloned().collect();
+                for key in dirty_keys {
+                    if let Some(v) = map.remove(&key) {
+                        map.insert(key.replace('\0', ""), v);
+                    }
+                }
+                map.values_mut().for_each(clean);
+            }
+            _ => {}
+        }
+    }
+
+    let mut value = serde_json::to_value(report)?;
+    clean(&mut value);
+    serde_json::from_value(value)
 }
 
 impl TryFrom<&ScanReport> for ScanRow {
@@ -123,6 +179,8 @@ impl TryFrom<&ScanReport> for ScanRow {
             scanned_at: Some(report.scanned_at),
             error_message: report.error_message.clone(),
             created_at: Utc::now(),
+            // Set by the INSERT itself, from the signed-in user (if any).
+            user_id: None,
         })
     }
 }

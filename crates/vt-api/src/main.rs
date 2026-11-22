@@ -3,7 +3,6 @@
 //! Provides the entry point for running the Axum REST API web server, connecting
 //! to the database pool, setting up route handlers, and initializing tracing.
 
-use axum::extract::DefaultBodyLimit;
 use dotenvy::dotenv;
 use std::io::IsTerminal;
 use std::{
@@ -13,11 +12,11 @@ use std::{
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use vt_api::app::app;
+use vt_api::auth::ensure_admin;
 use vt_api::db::db;
 use vt_api::{config::Config, state::AppState};
 
 use vt_core::yara_scan::YaraScanner;
-use vt_core::yara_scan::load_yara_rules;
 
 #[tokio::main]
 async fn main() {
@@ -33,15 +32,24 @@ async fn main() {
         .init();
 
     let config = Config::from_env();
-    let rule_source = load_yara_rules(&config.yara_rules_path);
-    let yara_scanner =
-        YaraScanner::from_source(&rule_source).expect("failed to compile YARA rules");
-    let max_upload_bytes = config.max_upload_bytes;
+    // Every `.yar` / `.yara` file under the rules directory, subfolders included.
+    // A broken file stops the API at startup with its path in the message.
+    let yara_scanner = YaraScanner::from_directory(&config.yara_rules_path)
+        .unwrap_or_else(|e| panic!("failed to load YARA rules: {e}"));
 
     let db = db().await;
+
+    // Optional: create the admin account (or promote the account with this email).
+    if let (Ok(email), Ok(password)) = (env::var("ADMIN_EMAIL"), env::var("ADMIN_PASSWORD")) {
+        ensure_admin(&db, &email, &password)
+            .await
+            .unwrap_or_else(|e| panic!("invalid ADMIN_EMAIL or ADMIN_PASSWORD: {e}"));
+        tracing::info!("admin account ready");
+    }
+
     let state = AppState::new(config, yara_scanner, db);
 
-    let app = app(state).layer(DefaultBodyLimit::max(max_upload_bytes));
+    let app = app(state);
 
     let host: IpAddr = env::var("RUST_APP_HOST")
         .unwrap_or_else(|_| "127.0.0.1".into())

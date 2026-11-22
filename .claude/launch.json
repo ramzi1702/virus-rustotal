@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vt-web",
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["vt-web"],
+      "port": 5173
+    },
+    {
+      "name": "vt-api",
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["vt-api"],
+      "port": 9001
+    }
+  ]
+}

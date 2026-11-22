@@ -1,0 +1,29 @@
+$kind: http-request
+description: "`q` searches the file name. Filters: `status` (pending, processing, completed, failed), `severity` (clean, low, medium, high, critical). `sort`: scanned_at, file_name, file_size, severity_score; `order`: asc or desc."
+url: "{{baseUrl}}/scans?q=sample&status=completed&sort=file_name&order=asc"
+method: GET
+queryParams:
+  - key: "q"
+    value: "sample"
+  - key: "status"
+    value: "completed"
+  - key: "sort"
+    value: "file_name"
+  - key: "order"
+    value: "asc"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Every result matches the search and the filter', () => {
+          pm.response.json().forEach(r => {
+              pm.expect(r.file_name.toLowerCase()).to.include('sample');
+              pm.expect(r.status).to.eql('completed');
+          });
+      });
+      pm.test('Results are sorted by name, A to Z', () => {
+          const names = pm.response.json().map(r => r.file_name.toLowerCase());
+          pm.expect(names).to.eql([...names].sort());
+      });
+    language: text/javascript
+order: 4000

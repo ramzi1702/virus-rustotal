@@ -1,0 +1,3 @@
+$kind: collection
+description: "Bulk deletion of anonymous scans. The 401/403 checks always run. The admin requests run only when the environment sets `adminEmail` and `adminPassword`; they DELETE EVERY ANONYMOUS SCAN, so only set them on a test database."
+order: 4000

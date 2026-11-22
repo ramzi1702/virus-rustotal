@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:18
+    image: postgres:18.7
     container_name: virustotal_db
     restart: unless-stopped
     environment:
@@ -21,7 +21,7 @@ services:
 
   app:
     container_name: vt-api
-    image: virus-rustotal/vt-api:4.0.0
+    image: virus-rustotal/vt-api:5.0.0
     build: .
     restart: unless-stopped
     env_file:
@@ -39,7 +39,7 @@ services:
 
   web:
     container_name: vt-web
-    image: virus-rustotal/vt-web:4.0.0
+    image: virus-rustotal/vt-web:5.0.0
     build:
       context: ./apps/web
       args:

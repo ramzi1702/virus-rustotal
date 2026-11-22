@@ -177,6 +177,42 @@ fn yara_rules_directory_does_not_match_clean_samples() {
 }
 
 #[test]
+fn yara_eicar_rule_matches_only_real_test_files() {
+    let scanner = YaraScanner::from_directory(rules_dir()).unwrap();
+    let rule_names = |buf: &[u8]| -> Vec<String> {
+        scanner
+            .scan_buffer(buf)
+            .unwrap()
+            .into_iter()
+            .map(|m| m.rule_name)
+            .collect()
+    };
+
+    // Real EICAR files (Legit-Program.com is EICAR under a harmless-looking name).
+    for name in ["eicar.com", "Legit-Program.com"] {
+        let bytes = std::fs::read(sample(name)).unwrap();
+        assert!(
+            rule_names(&bytes).contains(&"TestEicarRule".to_string()),
+            "EICAR rule should match {name}"
+        );
+    }
+
+    // Text that only mentions or quotes EICAR must not match.
+    let eicar = std::fs::read(sample("eicar.com")).unwrap();
+    let mut quoted = b"# Docs\nUpload the EICAR test file to try the scanner:\n".to_vec();
+    quoted.extend_from_slice(&eicar);
+    for text in [
+        b"See the EICAR test file in the README.".as_slice(),
+        &quoted,
+    ] {
+        assert!(
+            !rule_names(text).contains(&"TestEicarRule".to_string()),
+            "EICAR rule should not match a document mentioning EICAR"
+        );
+    }
+}
+
+#[test]
 fn yara_missing_directory_is_an_error() {
     assert!(YaraScanner::from_directory(sample("no-such-dir")).is_err());
 }

@@ -16,9 +16,17 @@ React 19 + TypeScript single-page app, built with Vite and Bun. It talks to `vt-
 ```bash
 bun install
 bun run dev      # http://localhost:5173 (or `make vt-web` from the repository root)
-bun run lint     # oxlint
-bun run build    # type-check (tsc) + production build in dist/
+bun run lint          # oxlint
+bun run format        # Prettier: rewrite files (format:check only checks)
+bun run typecheck     # tsc, no output
+bun run test          # Vitest unit tests (src/**/*.test.ts); test:watch reruns on save
+bun run build         # type-check (tsc) + production build in dist/
 ```
+
+Prettier formats the TypeScript, JSON and HTML files; the hand-aligned stylesheet and the
+Markdown files are left alone (`.prettierignore`). Vitest runs in the Node environment with
+`fetch` and `localStorage` stubbed by the tests, and uses worker threads because the project
+runs it with Bun. `make ci-fast` runs all of these checks.
 
 The API URL comes from `VITE_API_URL` (see `.env.development`, default `http://localhost:9001`).
 Vite bakes it into the bundle at **build time**.
@@ -36,6 +44,6 @@ Vite bakes it into the bundle at **build time**.
 
 ## Docker
 
-`Dockerfile` builds the app with Bun and serves `dist/` with unprivileged nginx on port 8080 (`nginx.conf`).
+`Dockerfile` builds the app with Bun and serves `dist/` with unprivileged nginx on port 8080 (`nginx/default.conf.template`). At startup nginx fills `${VT_API_ORIGIN}` (the API URL, from `VITE_API_URL`) into the Content-Security-Policy of `nginx/security-headers.conf.template`.
 nginx handles SPA fallback, caching of hashed assets and security headers.
 Build it through the root `compose.yml`.

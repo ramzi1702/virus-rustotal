@@ -1,0 +1,4 @@
+name: vt-api local
+values:
+  - key: baseUrl
+    value: 'http://localhost:9001'

@@ -15,7 +15,7 @@ definitions:
   steps:
     - step: &rust-light
         name: Rust format + dependency policy (no compilation)
-        image: rust:1-trixie
+        image: rust:1.100.0-trixie
         caches:
           - cargo-registry
         script:
@@ -27,14 +27,17 @@ definitions:
           - cargo deny --locked check
 
     - step: &web
-        name: Web app lint + build
-        image: oven/bun:1
+        name: Web app format + lint + tests + build
+        image: oven/bun:1.4.4
         caches:
           - bun
         script:
           - cd apps/web
           - bun install --frozen-lockfile
+          - bun run format:check
           - bun run lint --deny-warnings
+          - bun run test
+          # Type-checks (tsc -b) then bundles
           - bun run build
 
 pipelines:

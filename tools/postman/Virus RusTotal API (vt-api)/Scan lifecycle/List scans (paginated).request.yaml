@@ -1,0 +1,20 @@
+$kind: http-request
+description: "`limit` is clamped to 1..500 (default 100)."
+url: "{{baseUrl}}/scans?limit=1&offset=0"
+method: GET
+queryParams:
+  - key: "limit"
+    value: "1"
+  - key: "offset"
+    value: "0"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('limit=1 returns one scan', () => pm.expect(pm.response.json()).to.have.lengthOf(1));
+      pm.test('X-Total-Count header counts every matching scan', () => {
+          const total = Number(pm.response.headers.get('X-Total-Count'));
+          pm.expect(total).to.be.at.least(pm.response.json().length);
+      });
+    language: text/javascript
+order: 3000

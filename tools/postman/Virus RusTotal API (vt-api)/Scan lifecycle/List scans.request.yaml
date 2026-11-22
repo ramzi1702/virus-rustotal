@@ -1,0 +1,18 @@
+$kind: http-request
+description: "Newest first, 100 per page by default. Returns 204 with no body when there are no scans. `X-Total-Count` gives the number of matching scans, all pages included."
+url: "{{baseUrl}}/scans"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Uploaded scan is listed', () => {
+          const ids = pm.response.json().map(r => r.id);
+          pm.expect(ids).to.include(pm.collectionVariables.get('scanId'));
+      });
+      pm.test('X-Total-Count header counts every matching scan', () => {
+          const total = Number(pm.response.headers.get('X-Total-Count'));
+          pm.expect(total).to.be.at.least(pm.response.json().length);
+      });
+    language: text/javascript
+order: 2000

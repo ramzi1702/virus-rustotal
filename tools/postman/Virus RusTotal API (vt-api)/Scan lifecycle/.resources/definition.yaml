@@ -1,0 +1,3 @@
+$kind: collection
+description: "Run in order, after Accounts: uploads a sample file as the logged-in user, finds it in the lists, reads it back, then deletes it (only its owner may). The new id is saved in `scanId`. The folder leaves the database as it was."
+order: 3000

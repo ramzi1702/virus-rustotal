@@ -1,0 +1,9 @@
+$kind: collection
+description: Requests and tests for vt-api, every route included. Run the whole collection in order. See tools/postman/README.md.
+variables:
+  baseUrl: http://localhost:9001
+  scanId: ""
+  userEmail: ""
+  userPassword: ""
+  authToken: ""
+  adminToken: ""

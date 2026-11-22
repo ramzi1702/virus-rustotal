@@ -26,7 +26,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/vt-api /usr/local/bin/vt-api
 
 # ---- Stage 2: runtime ----
-# Aucune lib système requise : pas de TLS (Postgres est joint sur le réseau interne de compose).
+# Postgres est joint sans TLS sur le réseau interne de compose, mais la vérification d'URL
+# (POST /urls/check) fait du HTTPS : rustls lit les certificats racine du système.
+# Sans ca-certificates, le client HTTP ne se construit pas et chaque vérification renvoie 500.
 FROM debian:trixie-slim
 
 LABEL org.opencontainers.image.title="vt-api" \
@@ -34,6 +36,10 @@ LABEL org.opencontainers.image.title="vt-api" \
       org.opencontainers.image.version="4.0.0" \
       org.opencontainers.image.source="https://bitbucket.org/ramzi2641-pa/virus-rustotal/" \
       org.opencontainers.image.licenses="MIT"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --create-home --uid 10001 vt
 

@@ -239,6 +239,7 @@ make demo-screenshots   # needs `make vt-web` too: re-takes docs/screenshots/*.p
 ```
 
 Accounts, what each scan shows, and the screenshots: [docs/demo-data.md](docs/demo-data.md).
+Step-by-step desktop demo for the presentation: [docs/demo.md](docs/demo.md).
 The demo password is public: seed only a demo or development database.
 
 ### Frozen dependencies

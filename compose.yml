@@ -21,7 +21,7 @@ services:
 
   app:
     container_name: vt-api
-    image: virus-rustotal/vt-api:5.0.0
+    image: virus-rustotal/vt-api:5.0.1
     build: .
     restart: unless-stopped
     env_file:
@@ -39,7 +39,7 @@ services:
 
   web:
     container_name: vt-web
-    image: virus-rustotal/vt-web:5.0.0
+    image: virus-rustotal/vt-web:5.0.1
     build:
       context: ./apps/web
       args:

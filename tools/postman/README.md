@@ -14,7 +14,7 @@ Postman stores the collection in its v3 YAML format: one file per request, so ch
 
 1. Start the database and the API:
    ```bash
-   docker compose up -d --wait db
+   make db
    make vt-api
    ```
 2. Open this repository in Postman (the workspace linked in `.postman/resources.yaml`).

@@ -77,7 +77,12 @@ export default function ConfirmDialog({
           >
             Cancel
           </button>
-          <button type="button" className="button button--danger" onClick={onConfirm} disabled={busy}>
+          <button
+            type="button"
+            className="button button--danger"
+            onClick={onConfirm}
+            disabled={busy}
+          >
             {busy ? busyLabel : confirmLabel}
           </button>
         </div>

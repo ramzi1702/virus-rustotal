@@ -88,8 +88,8 @@ export default function DeleteScanButton({ scanId, fileName, onDeleted, compact 
         onCancel={close}
       >
         <p>
-          <strong className="dialog__subject">{fileName}</strong> and its report will be removed
-          for good. This cannot be undone.
+          <strong className="dialog__subject">{fileName}</strong> and its report will be removed for
+          good. This cannot be undone.
         </p>
       </ConfirmDialog>
     </>

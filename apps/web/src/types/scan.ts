@@ -117,8 +117,9 @@ export interface FileMetadata {
 
 // ---- Type guards -----------------------------------------------------------
 
-export const isExecutable = (f: FormatMetadata): f is Extract<FormatMetadata, { type: "executable" }> =>
-  f.type === "executable";
+export const isExecutable = (
+  f: FormatMetadata,
+): f is Extract<FormatMetadata, { type: "executable" }> => f.type === "executable";
 export const isPdf = (f: FormatMetadata): f is Extract<FormatMetadata, { type: "pdf" }> =>
   f.type === "pdf";
 export const isZip = (f: FormatMetadata): f is Extract<FormatMetadata, { type: "zip" }> =>

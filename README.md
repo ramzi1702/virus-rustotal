@@ -177,15 +177,16 @@ The uploaded file name is reduced to a safe base name: any path in it is discard
 ## Quality checks
 
 ```bash
-make ci-fast   # rustfmt check, cargo check, clippy (warnings = errors), tests
-make ci-full   # ci-fast + cargo audit + cargo deny + web lint (warnings = errors) and build
+make ci-fast   # Rust: rustfmt check, cargo check, clippy (warnings = errors), tests
+               # Web:  Prettier check, tsc, oxlint (warnings = errors), Vitest
+make ci-full   # ci-fast + cargo audit + cargo deny + web production build
 make test-db   # vt-api tests that need PostgreSQL (starts the compose db service)
 ```
 
 Run `make ci-fast` after committing and `make ci-full` before opening a pull request.
 Other targets: `fmt` (formats code), `check`, `clippy`, `test`, `audit`, `deny`.
 
-`bitbucket-pipelines.yml` runs a **lightweight** check on pull requests: rustfmt, cargo-deny and the web lint/build.
+`bitbucket-pipelines.yml` runs a **lightweight** check on pull requests: rustfmt, cargo-deny, and the web format check, lint, tests and build.
 It compiles no Rust, to fit the build-minute quota, so clippy and the tests run locally only.
 
 ### Real malware corpus

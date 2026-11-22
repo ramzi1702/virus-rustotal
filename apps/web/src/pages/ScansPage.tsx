@@ -7,7 +7,13 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { deleteAnonymousScans, listScans } from "../lib/api";
 import { useAuth } from "../lib/authContext";
-import { hasActiveFilters, pageCountFor, readFilters, toApiQuery, writeFilters } from "../lib/history";
+import {
+  hasActiveFilters,
+  pageCountFor,
+  readFilters,
+  toApiQuery,
+  writeFilters,
+} from "../lib/history";
 import type { HistoryFilters } from "../lib/history";
 import { EmptyState, ErrorMessage, Loading } from "../components/ui/States";
 import Pagination from "../components/history/Pagination";

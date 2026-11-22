@@ -50,7 +50,9 @@ export default function UrlCheckPage() {
         </button>
       </form>
 
-      <p className="muted">The page is inspected, never run. Only http and https addresses are accepted.</p>
+      <p className="muted">
+        The page is inspected, never run. Only http and https addresses are accepted.
+      </p>
 
       {checking && <Loading label="Inspecting the website..." />}
       {error && <ErrorMessage message={error} />}

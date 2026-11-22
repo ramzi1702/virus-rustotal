@@ -19,7 +19,7 @@ RUN bun run build
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 LABEL org.opencontainers.image.title="vt-web" \
       org.opencontainers.image.description="virus-rustotal web interface (React)" \
-      org.opencontainers.image.version="4.0.0" \
+      org.opencontainers.image.version="5.0.0" \
       org.opencontainers.image.licenses="MIT"
 # Les modèles sont complétés au démarrage avec VT_API_ORIGIN (envsubst de l'image nginx)
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template

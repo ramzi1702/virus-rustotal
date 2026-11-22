@@ -4,7 +4,7 @@ A self-hosted malware analysis platform inspired by VirusTotal, written in Rust.
 Upload a file and get a static analysis report: hashes, YARA signature matches, binary/document
 metadata, suspicious strings, a 0–100 threat score, and correlations with previously scanned files.
 
-ESGI annual project — Group 13 · Version **4.0.0** · MIT licence
+ESGI annual project — Group 13 · Version **5.0.0** · MIT licence
 
 ---
 

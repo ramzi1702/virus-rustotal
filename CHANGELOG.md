@@ -7,6 +7,13 @@
   harmless sample files through the API; `make demo-screenshots` re-takes the web app screenshots in
   `docs/screenshots/` with Playwright (its own `tools/screenshots/` package, not an app dependency).
   See `docs/demo-data.md`.
+- **Desktop demo scenario** (VR-78): `docs/demo.md`, a 13-step walkthrough of the desktop app with a pre-demo
+  checklist and fallbacks, checked on the packaged AppImage.
+
+### Changed
+- The desktop window opens at 1280 × 800 (was 800 × 600, which showed the compact layout), minimum 800 × 600.
+- "Delete all anonymous scans" asks for confirmation in the app's own dialog instead of `window.confirm`,
+  which the desktop app showed as a native box titled "JavaScript - tauri://localhost".
 
 ## 5.0.1 — 2026-11
 

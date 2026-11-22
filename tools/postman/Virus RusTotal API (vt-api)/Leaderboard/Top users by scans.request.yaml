@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/leaderboard/users?metric=scans&period=all"
+method: GET
+queryParams:
+  - key: "metric"
+    value: "scans"
+  - key: "period"
+    value: "all"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Entries are ranked users', () => {
+          const r = pm.response.json();
+          pm.expect(r).to.include.keys('entries', 'me');
+          pm.expect(r.entries.length).to.be.at.most(20);
+          r.entries.forEach(e => pm.expect(e).to.include.keys('rank', 'name', 'count', 'is_me'));
+          const counts = r.entries.map(e => e.count);
+          pm.expect(counts).to.eql([...counts].sort((a, b) => b - a));
+      });
+      pm.test('Without a token, "me" is null', () => pm.expect(pm.response.json().me).to.eql(null));
+    language: text/javascript
+order: 1000

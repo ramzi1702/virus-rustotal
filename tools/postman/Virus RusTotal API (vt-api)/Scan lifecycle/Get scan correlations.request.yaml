@@ -1,9 +1,10 @@
 $kind: http-request
-description: "`min_score` (0-100) is optional; without it the default threshold from vt-core applies."
+description: "`min_score` (0-100) is optional; without it only correlations scoring 30 or more are returned."
 url: "{{baseUrl}}/scans/{{scanId}}/correlations?min_score=0"
 method: GET
 queryParams:
-  min_score: "0"
+  - key: "min_score"
+    value: "0"
 scripts:
   - type: afterResponse
     code: |-
@@ -20,4 +21,4 @@ scripts:
           pm.expect(scores).to.eql([...scores].sort((a, b) => b - a));
       });
     language: text/javascript
-order: 5000
+order: 7000

@@ -1,0 +1,32 @@
+$kind: http-request
+description: "A new e-mail on every run, so the collection can be run again and again."
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Tester",
+      "email": "{{userEmail}}",
+      "password": "{{userPassword}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('userEmail', `postman-${Date.now()}@example.com`);
+      pm.collectionVariables.set('userPassword', 'postman-password-123');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Returns the new account, not an admin', () => {
+          const u = pm.response.json();
+          pm.expect(u).to.include.keys('id', 'name', 'email', 'is_admin');
+          pm.expect(u.email).to.eql(pm.collectionVariables.get('userEmail'));
+          pm.expect(u.is_admin).to.eql(false);
+      });
+    language: text/javascript
+order: 1000

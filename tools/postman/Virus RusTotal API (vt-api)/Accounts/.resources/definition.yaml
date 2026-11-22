@@ -1,0 +1,3 @@
+$kind: collection
+description: "Creates a fresh account for this run (random e-mail), checks the validation errors, then logs in. The token is saved in `authToken` and used by the next folders."
+order: 2000

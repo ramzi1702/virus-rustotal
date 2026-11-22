@@ -6,9 +6,15 @@ scripts:
   - type: afterResponse
     code: |-
       pm.test('Status is 200', () => pm.response.to.have.status(200));
-      pm.test('Spec lists the scan routes', () => {
+      pm.test('Spec documents every route', () => {
           const paths = Object.keys(pm.response.json().paths);
-          pm.expect(paths).to.include.members(['/health', '/scans', '/scans/upload', '/scans/{id}', '/scans/{id}/correlations']);
+          pm.expect(paths).to.include.members([
+              '/health',
+              '/scans', '/scans/upload', '/scans/{id}', '/scans/{id}/correlations', '/scans/anonymous',
+              '/auth/register', '/auth/login', '/auth/logout', '/auth/me',
+              '/urls/check',
+              '/leaderboard/users', '/leaderboard/files',
+          ]);
       });
     language: text/javascript
 order: 2000

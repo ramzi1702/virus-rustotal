@@ -1,0 +1,27 @@
+$kind: http-request
+description: "Saves the session token in `authToken`. Send it as `Authorization: Bearer <token>`."
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{userEmail}}",
+      "password": "{{userPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Returns a token, its expiry and the account', () => {
+          const r = pm.response.json();
+          pm.expect(r.token).to.match(/^[0-9a-f]{64}$/);
+          pm.expect(new Date(r.expires_at).getTime()).to.be.above(Date.now());
+          pm.expect(r.user.email).to.eql(pm.collectionVariables.get('userEmail'));
+      });
+      pm.collectionVariables.set('authToken', pm.response.json().token);
+    language: text/javascript
+order: 7000

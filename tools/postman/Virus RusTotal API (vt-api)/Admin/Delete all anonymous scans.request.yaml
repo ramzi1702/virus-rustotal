@@ -1,0 +1,23 @@
+$kind: http-request
+description: "Deletes every scan uploaded without an account. Scans that belong to an account are kept."
+url: "{{baseUrl}}/scans/anonymous"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.collectionVariables.get('adminToken')) {
+          console.log('Skipped: no admin token (see Admin log in).');
+          pm.execution.skipRequest();
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Returns how many scans were deleted', () => pm.expect(pm.response.json().deleted).to.be.a('number'));
+    language: text/javascript
+order: 4000

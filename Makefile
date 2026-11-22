@@ -1,4 +1,4 @@
-.PHONY: setup docker-setup vt-desktop vt-desktop-build vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test
+.PHONY: setup docker-setup db vt-desktop vt-desktop-build vt-web vt-api ci-fast ci-full fmt check clippy test test-db audit deny malware-corpus malware-test
 # Bun's installer only updates ~/.bashrc: make bun reachable from shells opened before setup
 # (and from tools that do not read ~/.bashrc).
 export PATH := $(HOME)/.bun/bin:$(PATH)
@@ -10,6 +10,12 @@ setup:
 # Install Docker Engine + Compose plugin (Debian/Ubuntu), needed for PostgreSQL.
 docker-setup:
 	./scripts/docker-setup.sh
+
+# PostgreSQL for local development, on 127.0.0.1:9002. Its credentials come from
+# .env.development, the file `make vt-api` and `make test-db` connect with, so the two always
+# match (the Docker quick start uses .env instead).
+db:
+	docker compose --env-file .env.development up -d --wait db
 
 vt-desktop:
 	bun run --cwd apps/desktop tauri dev
@@ -42,8 +48,7 @@ test:
 
 # vt-api tests that need Postgres: starts the compose `db` service, then runs the
 # ignored tests. #[sqlx::test] creates (and drops) a throwaway database per test.
-test-db:
-	docker compose up -d --wait db
+test-db: db
 	DATABASE_URL="$$(grep '^DATABASE_URL=' .env.development | cut -d= -f2-)" \
 		cargo nextest run -p vt-api --run-ignored all
 

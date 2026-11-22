@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.1 — 2026-11
+
+### Fixed
+- Local development could not connect to its database on a fresh copy of the project. The README started
+  Postgres with `docker compose up -d --wait db`, which takes its user and password from `.env`
+  (`vt_user` after `cp .env.example .env`, nothing at all without a `.env`), while `make vt-api` and
+  `make test-db` connect with the credentials in `.env.development`. The new `make db` target starts Postgres
+  from `.env.development`, `make test-db` uses it, and the READMEs point to it.
+
 ## 5.0.0 — 2026-11
 
 ### Breaking

@@ -7,7 +7,7 @@ The SQL migrations in `../../migrations` are embedded in the binary and applied 
 
 ```bash
 # From the repository root
-docker compose up -d --wait db   # PostgreSQL on 127.0.0.1:9002
+make db                          # PostgreSQL on 127.0.0.1:9002 (from the repository root)
 make vt-api                      # cargo watch; listens on http://127.0.0.1:9001
 ```
 

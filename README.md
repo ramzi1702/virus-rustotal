@@ -37,6 +37,9 @@ graph TD
 The web app and the desktop app share the same React code: the desktop app is a Tauri window
 around the web app's production build (hash routing, API URL baked in at build time).
 
+More diagrams (deployment, request path, scan pipeline, accounts, database model, URL check):
+[docs/architecture.md](docs/architecture.md).
+
 | Component | Description |
 |---|---|
 | [`crates/vt-core`](crates/vt-core) | Analysis library: hashing, YARA-X scanning, PE/ELF/Mach-O/PDF/ZIP/image metadata, suspicious strings, severity scoring, correlation, PDF CDR. |

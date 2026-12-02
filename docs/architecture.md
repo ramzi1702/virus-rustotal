@@ -3,8 +3,9 @@
 How Virus RusTotal is put together, from the containers down to a single request. The
 component overview is in the [README](../README.md#architecture); this page goes one level deeper.
 
-Each diagram is written in Mermaid, which Bitbucket renders as a picture. To paste one into a
-document, copy its code into <https://mermaid.live> and export it as PNG or SVG.
+Each diagram is shown as a PNG (also in [`docs/diagrams/`](diagrams), for the report and the
+slides), followed by its Mermaid source. After changing a diagram, export it again with
+`npx -y @mermaid-js/mermaid-cli -i file.mmd -o file.png -b white -s 2`, or with <https://mermaid.live>.
 
 1. [Deployment](#1-deployment)
 2. [Path of a request through the API](#2-path-of-a-request-through-the-api)
@@ -20,6 +21,8 @@ document, copy its code into <https://mermaid.live> and export it as PNG or SVG.
 `docker compose up` starts three containers. The browser downloads the web app from `vt-web`,
 then the app's JavaScript talks to `vt-api` directly. Only the API reaches the database and
 the internet.
+
+![Deployment](diagrams/deployment.png)
 
 ```mermaid
 flowchart LR
@@ -58,6 +61,8 @@ flowchart LR
 Every request goes through the same layers before reaching its handler. Errors from any layer
 come back as JSON `{"error": "..."}` with the right status code.
 
+![Request path](diagrams/request-path.png)
+
 ```mermaid
 flowchart TD
     Req["HTTP request"] --> CORS["CORS<br/>only the allowed origins<br/>(CORS_ALLOWED_ORIGINS)"]
@@ -88,6 +93,8 @@ the limit, the API answers `503` with `Retry-After` at once instead of queueing.
 
 What happens between choosing a file and seeing its report. The analysis itself lives in
 `vt-core` and never runs the file: it only reads its bytes.
+
+![File scan pipeline](diagrams/scan-pipeline.png)
 
 ```mermaid
 sequenceDiagram
@@ -125,6 +132,8 @@ sequenceDiagram
 
 Passwords are stored as Argon2id hashes. A session is a random token held by the client; the
 server only stores its SHA-256 hash, so a copy of the database cannot be used to log in.
+
+![Accounts and sessions](diagrams/accounts.png)
 
 ```mermaid
 sequenceDiagram
@@ -183,6 +192,8 @@ never through the API.
 Three tables, created by the SQL files in [`migrations/`](../migrations) (applied by the API at
 startup, in order).
 
+![Database model](diagrams/database.png)
+
 ```mermaid
 erDiagram
     USERS ||--o{ SESSIONS : "is logged in with"
@@ -239,6 +250,8 @@ erDiagram
 The server fetches the page and reads it as text. It never runs the page's scripts. The main
 risk is that someone uses this feature to make the server call an internal address (SSRF), so
 every address is checked, on every redirect and again when connecting.
+
+![URL check](diagrams/url-check.png)
 
 ```mermaid
 flowchart TD

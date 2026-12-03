@@ -109,14 +109,14 @@ sequenceDiagram
     Web->>API: POST /scans/upload (multipart, optional Bearer token)
     Note over API: upload slot free? else 503<br/>token present but invalid? 401
     API->>API: stream the file to a temp folder,<br/>under a safe name (413 if too big)
-    API->>Core: analyse_file(temp file) on a blocking thread
-    Core->>Core: hashes: MD5, SHA-1, SHA-256, BLAKE3, TLSH
+    API->>Core: analyse_file(temp file) on a dedicated thread<br/>(reads the bytes, never runs the file)
+    Core->>Core: hashes: MD5, SHA-1, SHA-256, BLAKE3<br/>(TLSH field reserved, always empty for now)
     Core->>Core: format: PE, ELF, Mach-O, PDF, ZIP, image...
     Core->>Core: YARA-X rules
     Core->>Core: suspicious strings (URLs, IPs, emails,<br/>registry keys, file paths, risky APIs)
     Core->>Core: severity score 0-100 and level
+    Note over Core: temp folder deleted,<br/>still on that thread
     Core-->>API: ScanReport
-    Note over API: temp folder deleted
     API->>DB: INSERT INTO scans (user_id = owner, or NULL if anonymous)
     API-->>Web: 201 Created + report
     Web->>API: GET /scans/{id}
@@ -224,7 +224,7 @@ erDiagram
         varchar sha1
         varchar sha256
         varchar blake3
-        varchar tlsh
+        varchar tlsh "reserved, always NULL for now"
         jsonb metadata "format details"
         jsonb yara_matches
         jsonb suspicious_strings

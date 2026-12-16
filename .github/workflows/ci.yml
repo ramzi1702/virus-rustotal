@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, deny, clippy, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages (YARA-X build)
+        run: sudo apt-get update && sudo apt-get install -y cmake clang pkg-config protobuf-compiler
+      # rust-toolchain.toml pins the version: rustup installs it on first use.
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: taiki-e/install-action@nextest
+      # The Tauri desktop crate needs WebKitGTK and the web build: it is checked locally (make ci-fast).
+      - run: cargo clippy --workspace --exclude vt-desktop --all-targets --locked -- -D warnings
+      - run: cargo nextest run --workspace --exclude vt-desktop --locked
+
+  web:
+    name: Web app (format, lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run lint --deny-warnings
+      - run: bun run test
+      - run: bun run build

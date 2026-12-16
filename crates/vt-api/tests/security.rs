@@ -64,10 +64,7 @@ async fn send(app: &Router, req: Request<Body>) -> (StatusCode, Value) {
 #[ignore = "needs Postgres: run `make test-db`"]
 async fn pdf_with_null_bytes_in_metadata_is_stored(pool: PgPool) {
     let app = test_app(pool);
-    let pdf = std::fs::read(format!(
-        "{SAMPLES_DIR}/sample.pdf"
-    ))
-    .unwrap();
+    let pdf = std::fs::read(format!("{SAMPLES_DIR}/sample.pdf")).unwrap();
 
     let (status, report) = send(&app, upload_request("sample.pdf", &pdf)).await;
 

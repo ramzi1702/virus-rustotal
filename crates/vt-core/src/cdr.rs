@@ -237,8 +237,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let clean = dir.path().join("clean.pdf");
 
-        let report =
-            sanitize_pdf(sample("sample.pdf"), &clean).unwrap();
+        let report = sanitize_pdf(sample("sample.pdf"), &clean).unwrap();
 
         assert!(!report.was_modified);
         assert!(report.removed.is_empty());

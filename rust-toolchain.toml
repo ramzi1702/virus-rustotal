@@ -1,5 +1,5 @@
 # Frozen toolchain for the final delivery (VR-86). rustup installs it automatically;
-# Dockerfile and bitbucket-pipelines.yml use the same version (rust:1.100.0-trixie).
+# Dockerfile and the GitHub Actions CI use the same version (rust:1.100.0-trixie).
 [toolchain]
 channel = "1.100.0"
 components = ["rustfmt", "clippy"]

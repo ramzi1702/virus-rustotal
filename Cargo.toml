@@ -17,7 +17,7 @@ edition = "2024"
 authors = ["Group 13"]
 license = "MIT"
 publish = false
-repository = "https://bitbucket.org/ramzi2641-pa/virus-rustotal/"
+repository = "https://github.com/ramzi1702/virus-rustotal"
 
 [workspace.dependencies]
 vt-core = { path = "crates/vt-core" }

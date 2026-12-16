@@ -1,10 +1,42 @@
 # Virus RusTotal
 
+[![CI](https://github.com/ramzi1702/virus-rustotal/actions/workflows/ci.yml/badge.svg)](https://github.com/ramzi1702/virus-rustotal/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/ramzi1702/virus-rustotal?label=release)](https://github.com/ramzi1702/virus-rustotal/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Rust](https://img.shields.io/badge/Rust-1.100-orange?logo=rust)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql)
+
 A self-hosted malware analysis platform inspired by VirusTotal, written in Rust.
 Upload a file and get a static analysis report: hashes, YARA signature matches, binary/document
 metadata, suspicious strings, a 0–100 threat score, and correlations with previously scanned files.
 
-ESGI annual project — Group 13 · Version **5.1.0** · MIT licence
+ESGI annual project (2025–2026) · Group 13 · Version **5.1.0**
+
+<p align="center">
+  <img src="docs/screenshots/scan-detail-eicar.png" alt="Scan report of the EICAR test file" width="49%">
+  <img src="docs/screenshots/scans.png" alt="List of scans" width="49%">
+</p>
+
+**Highlights**
+
+- Rust workspace: an analysis engine (`vt-core`: YARA-X, goblin, lopdf) and an Axum + SQLx REST API with OpenAPI/Swagger docs.
+- React 19 web app, also shipped as a Tauri 2 desktop app from the same code.
+- Accounts with Argon2 password hashing, session tokens, login rate limiting and an admin role.
+- URL checker that fetches a page without running it, with SSRF protections.
+- Docker Compose deployment with health checks; frozen toolchain and dependencies; CI on every push.
+- Tested against a real malware corpus ([results](docs/malware-corpus-report.md)).
+
+## Team
+
+Built by ESGI Group 13:
+
+- **Ramzi Zerhouni**
+- **Youssef El Boukaili**
+- **Jacques Bokmam**
+
+Development ran on Bitbucket with Jira: the `VR-xxx` references in commit messages and branch names
+are Jira tickets. This repository is a mirror of the full history, published after the final 5.1.0 release.
 
 ---
 
@@ -218,8 +250,9 @@ make test-db   # vt-api tests that need PostgreSQL (starts the compose db servic
 Run `make ci-fast` after committing and `make ci-full` before opening a pull request.
 Other targets: `fmt` (formats code), `check`, `clippy`, `test`, `audit`, `deny`.
 
-`bitbucket-pipelines.yml` runs a **lightweight** check on pull requests: rustfmt, cargo-deny, and the web format check, lint, tests and build.
-It compiles no Rust, to fit the build-minute quota, so clippy and the tests run locally only.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
+rustfmt, cargo-deny, clippy and the Rust tests, plus the web format check, lint, tests and build.
+The PostgreSQL-backed tests (`make test-db`) run locally.
 
 ### Real malware corpus
 
@@ -272,3 +305,7 @@ Accepted advisories are documented in [`.cargo/audit.toml`](.cargo/audit.toml) a
 - Desktop bundles for Windows and macOS (only the Linux `.deb` / AppImage are validated).
 
 See [CHANGELOG.md](CHANGELOG.md) for the release history.
+
+## License
+
+[MIT](LICENSE) © 2026 Ramzi Zerhouni, Youssef El Boukaili, Jacques Bokmam

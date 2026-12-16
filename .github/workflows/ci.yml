@@ -18,15 +18,18 @@ jobs:
     name: Rust (fmt, deny, clippy, tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: System packages (YARA-X build)
         run: sudo apt-get update && sudo apt-get install -y cmake clang pkg-config protobuf-compiler
       # rust-toolchain.toml pins the version: rustup installs it on first use.
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - uses: EmbarkStudios/cargo-deny-action@v2
-      - uses: taiki-e/install-action@nextest
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.20.2,cargo-nextest
+      # Vulnerabilities, licences, banned crates, sources
+      - run: cargo deny --locked check
       # The Tauri desktop crate needs WebKitGTK and the web build: it is checked locally (make ci-fast).
       - run: cargo clippy --workspace --exclude vt-desktop --all-targets --locked -- -D warnings
       - run: cargo nextest run --workspace --exclude vt-desktop --locked
@@ -38,7 +41,7 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4

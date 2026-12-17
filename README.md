@@ -27,6 +27,10 @@ ESGI annual project (2025–2026) · Group 13 · Version **5.1.0**
 - Docker Compose deployment with health checks; frozen toolchain and dependencies; CI on every push.
 - Tested against a real malware corpus ([results](docs/malware-corpus-report.md)).
 
+**Specification:** the final *cahier des charges* (46 pages, in French) covers the scope (planned
+versus delivered), architecture, data model, security, tests and project organisation:
+[docs/cahier-des-charges.pdf](docs/cahier-des-charges.pdf).
+
 ## Team
 
 Built by ESGI Group 13:
@@ -84,7 +88,7 @@ More diagrams (deployment, request path, scan pipeline, accounts, database model
 | `yara-rules/` | YARA rules compiled by the API at startup (`*.yar` / `*.yara`, subfolders included). |
 | `tests/sample-files/` | Test samples (EICAR test file, PE, ELF, PDF, ZIP, PNG). |
 | `scripts/` | Setup, local CI and malware-corpus scripts called by the `Makefile`. |
-| `docs/` | Generated reports ([malware corpus results](docs/malware-corpus-report.md)). |
+| `docs/` | [Final specification](docs/cahier-des-charges.pdf) (French), architecture notes, generated reports ([malware corpus results](docs/malware-corpus-report.md)). |
 
 ## What a scan reports
 
